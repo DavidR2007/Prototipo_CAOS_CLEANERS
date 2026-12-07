@@ -51,6 +51,27 @@ public class AudioManager : MonoBehaviour
     public AudioClip defaultButtonClick;
     [Range(0f, 1f)] public float defaultClickVolume = 0.6f;
 
+    [Header("SFX de Gameplay")]
+    public AudioClip sfxRecoger;
+    [Range(0f, 1f)] public float volRecoger = 0.75f;
+    public AudioClip sfxReciclar;
+    [Range(0f, 1f)] public float volReciclar = 0.85f;
+    public AudioClip sfxDash;
+    [Range(0f, 1f)] public float volDash = 0.8f;
+    public AudioClip sfxParry;
+    [Range(0f, 1f)] public float volParry = 0.85f;
+    public AudioClip sfxRobo;
+    [Range(0f, 1f)] public float volRobo = 0.9f;
+
+    public enum TipoSFX
+    {
+        Recoger,
+        Reciclar,
+        Dash,
+        Parry,
+        Robo
+    }
+
     // Fuentes internas (se crean solas automáticamente)
     [SerializeField, HideInInspector] private AudioSource musicSource;
     [SerializeField, HideInInspector] private AudioSource sfxSource;
@@ -72,6 +93,7 @@ public class AudioManager : MonoBehaviour
         DontDestroyOnLoad(gameObject);
 
         InitializeAudioSources();
+        CargarSfxPorDefecto();
     }
 
     private void OnEnable()
@@ -346,6 +368,75 @@ public class AudioManager : MonoBehaviour
         {
             PlaySFX(clipToPlay, vol, pitch);
         }
+    }
+
+    public static void ReproducirSFX(TipoSFX tipo, float pitch = -1f)
+    {
+        if (Instance == null)
+        {
+            var existente = FindAnyObjectByType<AudioManager>();
+            if (existente != null)
+            {
+                Instance = existente;
+            }
+            else
+            {
+                GameObject go = new GameObject("AudioManager_Auto");
+                Instance = go.AddComponent<AudioManager>();
+            }
+        }
+
+        if (Instance == null) return;
+
+        Instance.ReproducirTipo(tipo, pitch);
+    }
+
+    private void ReproducirTipo(TipoSFX tipo, float pitch)
+    {
+        AudioClip clip = null;
+        float vol = 1f;
+        float pitchFinal = pitch > 0f ? pitch : 1f;
+
+        switch (tipo)
+        {
+            case TipoSFX.Recoger:
+                clip = sfxRecoger;
+                vol = volRecoger;
+                if (pitch <= 0f) pitchFinal = Random.Range(0.95f, 1.07f);
+                break;
+            case TipoSFX.Reciclar:
+                clip = sfxReciclar;
+                vol = volReciclar;
+                break;
+            case TipoSFX.Dash:
+                clip = sfxDash;
+                vol = volDash;
+                if (pitch <= 0f) pitchFinal = Random.Range(0.96f, 1.05f);
+                break;
+            case TipoSFX.Parry:
+                clip = sfxParry;
+                vol = volParry;
+                break;
+            case TipoSFX.Robo:
+                clip = sfxRobo;
+                vol = volRobo;
+                if (pitch <= 0f) pitchFinal = Random.Range(0.94f, 1.04f);
+                break;
+        }
+
+        if (clip != null)
+        {
+            PlaySFX(clip, vol, pitchFinal);
+        }
+    }
+
+    private void CargarSfxPorDefecto()
+    {
+        if (sfxRecoger == null) sfxRecoger = Resources.Load<AudioClip>("SFX/SFX_Recoger");
+        if (sfxReciclar == null) sfxReciclar = Resources.Load<AudioClip>("SFX/SFX_Reciclar");
+        if (sfxDash == null) sfxDash = Resources.Load<AudioClip>("SFX/SFX_Dash");
+        if (sfxParry == null) sfxParry = Resources.Load<AudioClip>("SFX/SFX_Parry");
+        if (sfxRobo == null) sfxRobo = Resources.Load<AudioClip>("SFX/SFX_Robo");
     }
 
     #endregion

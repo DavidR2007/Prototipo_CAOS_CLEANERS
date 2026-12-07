@@ -111,44 +111,41 @@ public class PauseMenu : MonoBehaviour
     public void RestartMatch()
     {
         Time.timeScale = 1f;
-        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        ScreenTransitionOverlay.CargarEscena(SceneManager.GetActiveScene().name);
     }
 
     public void OpenOptions()
     {
-        if (pausePanel != null) pausePanel.SetActive(false);
-        if (optionsPanel != null)
+        ScreenTransitionOverlay.CambiarPanel(() =>
         {
-            optionsPanel.SetActive(true);
-            optionsPanel.transform.SetAsLastSibling();
-        }
-        SelectButton(firstOptionsButton);
+            if (pausePanel != null) pausePanel.SetActive(false);
+            if (optionsPanel != null)
+            {
+                optionsPanel.SetActive(true);
+                optionsPanel.transform.SetAsLastSibling();
+            }
+            SelectButton(firstOptionsButton);
+        });
     }
 
     public void CloseOptions()
     {
-        if (optionsPanel != null) optionsPanel.SetActive(false);
-        if (pausePanel != null)
+        ScreenTransitionOverlay.CambiarPanel(() =>
         {
-            pausePanel.SetActive(true);
-            pausePanel.transform.SetAsLastSibling();
-        }
-        SelectButton(firstPauseButton);
+            if (optionsPanel != null) optionsPanel.SetActive(false);
+            if (pausePanel != null)
+            {
+                pausePanel.SetActive(true);
+                pausePanel.transform.SetAsLastSibling();
+            }
+            SelectButton(firstPauseButton);
+        });
     }
 
     public void QuitToMainMenu()
     {
         Time.timeScale = 1f;
-
-        if (!string.IsNullOrEmpty(mainMenuSceneName) && Application.CanStreamedLevelBeLoaded(mainMenuSceneName))
-        {
-            SceneManager.LoadScene(mainMenuSceneName);
-        }
-        else
-        {
-            // Fallback al índice 0 (convención habitual para el menú principal)
-            SceneManager.LoadScene(0);
-        }
+        ScreenTransitionOverlay.CargarEscena(mainMenuSceneName, fallbackBuildIndex: 0);
     }
 
     private void CloseAllPanels()

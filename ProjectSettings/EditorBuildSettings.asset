@@ -9,6 +9,9 @@ EditorBuildSettings:
     path: Assets/Scenes/MAIN_MENU.unity
     guid: c3513d9098b2080439909c951c027090
   - enabled: 1
+    path: Assets/Scenes/LOBBY.unity
+    guid: a7b17ada746603445bc3cb1a2690c922
+  - enabled: 1
     path: Assets/Scenes/MAIN.unity
     guid: 99c9720ab356a0642a771bea13969a05
   m_configObjects:

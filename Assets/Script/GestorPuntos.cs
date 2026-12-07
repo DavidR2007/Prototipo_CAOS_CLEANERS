@@ -39,6 +39,7 @@ public class GestorPuntos : MonoBehaviour
 
     // Array interno para acceder por índice de jugador (0=P1, 1=P2, 2=P3, 3=P4)
     private readonly int[] puntosJugadores = new int[4];
+    private readonly int[] pendienteJugadores = new int[4];
     private TextMeshProUGUI[] textosJugadores;
 
     // Colores oficiales por jugador de Player_Movement
@@ -64,6 +65,7 @@ public class GestorPuntos : MonoBehaviour
         for (int i = 0; i < puntosJugadores.Length; i++)
         {
             puntosJugadores[i] = 0;
+            pendienteJugadores[i] = 0;
         }
 
         textosJugadores = new TextMeshProUGUI[] { textoP1, textoP2, textoP3, textoP4 };
@@ -152,6 +154,26 @@ public class GestorPuntos : MonoBehaviour
         }
     }
 
+    public static void ActualizarPendiente(int playerIndex, int pendiente)
+    {
+        if (Instance == null)
+        {
+            GameObject auto = new GameObject("GestorPuntos");
+            auto.AddComponent<GestorPuntos>();
+        }
+
+        Instance.ActualizarPendienteInterno(playerIndex, pendiente);
+    }
+
+    private void ActualizarPendienteInterno(int playerIndex, int pendiente)
+    {
+        if (playerIndex >= 0 && playerIndex < pendienteJugadores.Length)
+        {
+            pendienteJugadores[playerIndex] = Mathf.Max(0, pendiente);
+            ActualizarTextoJugador(playerIndex);
+        }
+    }
+
     public static int GetPuntosJugador(int playerIndex)
     {
         if (Instance != null && playerIndex >= 0 && playerIndex < Instance.puntosJugadores.Length)
@@ -163,7 +185,12 @@ public class GestorPuntos : MonoBehaviour
     {
         if (i >= 0 && i < textosJugadores.Length && textosJugadores[i] != null)
         {
-            textosJugadores[i].text = $"P{i + 1}: {puntosJugadores[i]}";
+            int asegurado = puntosJugadores[i];
+            int pendiente = pendienteJugadores[i];
+
+            textosJugadores[i].text = pendiente > 0
+                ? $"P{i + 1}: {asegurado} (+{pendiente})"
+                : $"P{i + 1}: {asegurado}";
         }
     }
 

@@ -36,6 +36,10 @@ public class Player_Movement : MonoBehaviour
     [Tooltip("Color personalizado (si se deja transparente, usa el color oficial asignado a este PlayerID)")]
     public Color customCircleColor = Color.clear;
 
+    [Header("Personalización por Jugador (P1 - P4)")]
+    [SerializeField] private bool personalizarAspectoPorJugador = true;
+    [SerializeField] private float intensidadTinteModelo = 0.38f;
+
     // Paleta oficial compartida para sincronía perfecta con el Radar y la guía
     public static readonly Color[] DefaultPlayerColors = new Color[4]
     {
@@ -55,6 +59,11 @@ public class Player_Movement : MonoBehaviour
     [Tooltip("Fuerza de frenada/amortiguación al soltar los controles")]
     [SerializeField] private float deceleration = 25f;
 
+    [Header("Dilema del Tamaño (Peso por Chatarra)")]
+    [SerializeField] private float escalaMaximaPorCarga = 1.55f;
+    [SerializeField] private float penalizacionVelocidadMaxima = 0.40f;
+    [SerializeField] private float velocidadEscaladoVisual = 6f;
+
     [Header("Modelo Visual (Opcional)")]
     [Tooltip("Si tienes un modelo hijo que deba rotar o teñirse, asígnalo aquí; de lo contrario rotará la propia cápsula")]
     [SerializeField] private Transform visualTransform;
@@ -68,22 +77,61 @@ public class Player_Movement : MonoBehaviour
     private static Texture2D baseRingTexture;
     private Vector3 initialPosition;
     private Quaternion initialRotation;
+    private Vector3 initialScale;
+    private Player_TrashCollector trashCollector;
+    private Player_Combat playerCombat;
+    private float stunTimeRemaining = 0f;
 
     // Propiedades públicas para consultar estado desde otros sistemas
     public int PlayerIndex => (int)playerID;
     public Vector3 MoveDirection => currentInputDirection;
     public Rigidbody RigidbodyComponent => rb;
+    public bool EstaAturdido => stunTimeRemaining > 0f;
 
     private void Awake()
     {
+        if (GameSessionConfig.ConfiguradoDesdeLobby && !GameSessionConfig.EstaJugadorActivo(PlayerIndex))
+        {
+            gameObject.SetActive(false);
+            return;
+        }
+
         InitializePhysics();
 
         // Guardar posición y orientación inicial para reaparición en caso de caída a la DeadZone
         initialPosition = transform.position;
         initialRotation = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
+        initialScale = transform.localScale;
+
+        if (personalizarAspectoPorJugador)
+        {
+            AplicarIdentidadVisualJugador();
+        }
+
+        trashCollector = GetComponent<Player_TrashCollector>();
+        playerCombat = GetComponent<Player_Combat>();
+        if (playerCombat == null)
+        {
+            playerCombat = gameObject.AddComponent<Player_Combat>();
+        }
 
         // Forzar al robot a levantarse erguido (0 grados en X y Z) si estaba inclinado en la escena
         transform.rotation = initialRotation;
+    }
+
+    public void AplicarAturdimiento(float duracion)
+    {
+        stunTimeRemaining = Mathf.Max(stunTimeRemaining, duracion);
+        currentInputDirection = Vector3.zero;
+        isInputActive = false;
+    }
+
+    public void AplicarImpulso(Vector3 fuerza)
+    {
+        if (rb != null)
+        {
+            rb.AddForce(fuerza, ForceMode.Impulse);
+        }
     }
 
     /// <summary>
@@ -128,9 +176,114 @@ public class Player_Movement : MonoBehaviour
         rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
     }
 
+    private void AplicarIdentidadVisualJugador()
+    {
+        int idx = Mathf.Clamp(PlayerIndex, 0, DefaultPlayerColors.Length - 1);
+        Color colorPlayer = customCircleColor.a > 0.05f ? customCircleColor : DefaultPlayerColors[idx];
+        Color tinteSuave = Color.Lerp(Color.white, colorPlayer, intensidadTinteModelo);
+
+        Renderer[] renderers = GetComponentsInChildren<Renderer>(true);
+        foreach (Renderer r in renderers)
+        {
+            if (r is SpriteRenderer) continue;
+            if (r.gameObject.name == "EscudoParry" || r.gameObject.name == "BaseColorCircle") continue;
+
+            Material mat = r.material;
+            if (mat.HasProperty("_BaseColor"))
+            {
+                mat.SetColor("_BaseColor", mat.GetColor("_BaseColor") * tinteSuave);
+            }
+            if (mat.HasProperty("_Color"))
+            {
+                mat.color = mat.color * tinteSuave;
+            }
+            if (mat.HasProperty("_EmissionColor"))
+            {
+                mat.EnableKeyword("_EMISSION");
+                mat.SetColor("_EmissionColor", colorPlayer * 0.45f);
+            }
+        }
+
+        CrearAccesorioJugador(idx, colorPlayer);
+    }
+
+    private void CrearAccesorioJugador(int idx, Color colorPlayer)
+    {
+        if (transform.Find("AccesorioJugador") != null) return;
+
+        GameObject root = new GameObject("AccesorioJugador");
+        root.transform.SetParent(transform, false);
+        root.transform.localPosition = new Vector3(0f, 1.55f, 0f);
+
+        switch (idx)
+        {
+            case 0: // P1: Antena con esfera dorada
+                CrearPiezaAccesorio(root.transform, PrimitiveType.Cylinder, new Vector3(0f, 0.18f, 0f), new Vector3(0.08f, 0.22f, 0.08f), colorPlayer);
+                CrearPiezaAccesorio(root.transform, PrimitiveType.Sphere, new Vector3(0f, 0.42f, 0f), new Vector3(0.24f, 0.24f, 0.24f), colorPlayer);
+                break;
+
+            case 1: // P2: Aleta / Cresta cian
+                CrearPiezaAccesorio(root.transform, PrimitiveType.Cube, new Vector3(0f, 0.16f, -0.05f), new Vector3(0.12f, 0.30f, 0.48f), colorPlayer);
+                break;
+
+            case 2: // P3: Dos antenitas / orejas magenta
+                CrearPiezaAccesorio(root.transform, PrimitiveType.Capsule, new Vector3(-0.26f, 0.16f, 0f), new Vector3(0.14f, 0.22f, 0.14f), colorPlayer);
+                CrearPiezaAccesorio(root.transform, PrimitiveType.Capsule, new Vector3(0.26f, 0.16f, 0f), new Vector3(0.14f, 0.22f, 0.14f), colorPlayer);
+                break;
+
+            case 3: // P4: Corona / Aro verde lima
+                CrearPiezaAccesorio(root.transform, PrimitiveType.Cylinder, new Vector3(0f, 0.10f, 0f), new Vector3(0.45f, 0.08f, 0.45f), colorPlayer);
+                CrearPiezaAccesorio(root.transform, PrimitiveType.Cube, new Vector3(0f, 0.22f, 0f), new Vector3(0.22f, 0.16f, 0.22f), colorPlayer);
+                break;
+        }
+    }
+
+    private static void CrearPiezaAccesorio(Transform parent, PrimitiveType tipo, Vector3 pos, Vector3 scale, Color color)
+    {
+        GameObject obj = GameObject.CreatePrimitive(tipo);
+        obj.transform.SetParent(parent, false);
+        obj.transform.localPosition = pos;
+        obj.transform.localScale = scale;
+
+        Collider col = obj.GetComponent<Collider>();
+        if (col != null) Destroy(col);
+
+        Renderer rend = obj.GetComponent<Renderer>();
+        if (rend != null)
+        {
+            Material mat = rend.material;
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
+            if (mat.HasProperty("_Color")) mat.color = color;
+            if (mat.HasProperty("_EmissionColor"))
+            {
+                mat.EnableKeyword("_EMISSION");
+                mat.SetColor("_EmissionColor", color * 0.55f);
+            }
+        }
+    }
+
     private void Update()
     {
-        ReadInputForPlayer();
+        if (stunTimeRemaining > 0f)
+        {
+            stunTimeRemaining -= Time.deltaTime;
+            currentInputDirection = Vector3.zero;
+            isInputActive = false;
+        }
+        else
+        {
+            ReadInputForPlayer();
+        }
+
+        ActualizarTamanoPorCarga();
+    }
+
+    private void ActualizarTamanoPorCarga()
+    {
+        float proporcion = trashCollector != null ? trashCollector.ProporcionCarga : 0f;
+        float factorEscala = Mathf.Lerp(1f, escalaMaximaPorCarga, proporcion);
+        Vector3 objetivo = initialScale * factorEscala;
+        transform.localScale = Vector3.Lerp(transform.localScale, objetivo, velocidadEscaladoVisual * Time.deltaTime);
     }
 
     private void FixedUpdate()
@@ -234,15 +387,20 @@ public class Player_Movement : MonoBehaviour
     /// </summary>
     private void ApplyMovement()
     {
+        if (playerCombat != null && playerCombat.EstaEnDash) return;
+
         Vector3 currentVel = rb.linearVelocity;
 
         if (isInputActive)
         {
+            float proporcion = trashCollector != null ? trashCollector.ProporcionCarga : 0f;
+            float velocidadEfectiva = speed * (1f - penalizacionVelocidadMaxima * proporcion);
+
             // Conducción activa hacia la dirección deseada
             Vector3 targetVelocity = new Vector3(
-                currentInputDirection.x * speed,
+                currentInputDirection.x * velocidadEfectiva,
                 currentVel.y,
-                currentInputDirection.z * speed
+                currentInputDirection.z * velocidadEfectiva
             );
 
             rb.linearVelocity = targetVelocity;

@@ -1,0 +1,26 @@
+# Material de Bloque de Chatarra Genérico - Chaos Cleaners
+newmtl Mat_ChatarraBloque
+Ka 0.2000 0.2000 0.2000
+Kd 1.0000 1.0000 1.0000
+Ks 0.2500 0.2500 0.2500
+Ns 28.0000
+d 1.0000
+illum 2
+map_Kd Textures/Chatarra_Albedo.png
+map_Bump Textures/Chatarra_Normal.png
+
+newmtl Mat_FlejeAcero
+Ka 0.0800 0.0900 0.1100
+Kd 0.2400 0.2800 0.3400
+Ks 0.4500 0.4500 0.4500
+Ns 48.0000
+d 1.0000
+illum 2
+
+newmtl Mat_PiezaNaranja
+Ka 0.2000 0.1000 0.0200
+Kd 1.0000 0.5200 0.1200
+Ks 0.2000 0.2000 0.2000
+Ns 24.0000
+d 1.0000
+illum 2

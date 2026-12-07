@@ -21,6 +21,12 @@ public class DeadZone : MonoBehaviour
         Player_Movement player = other.GetComponent<Player_Movement>() ?? other.GetComponentInParent<Player_Movement>();
         if (player != null)
         {
+            Player_TrashCollector collector = player.GetComponent<Player_TrashCollector>();
+            if (collector != null)
+            {
+                collector.PerderChatarraPendiente();
+            }
+
             player.Respawn();
             Debug.Log($"[DeadZone] Jugador {player.PlayerIndex + 1} cayó fuera del mapa y reapareció en su posición inicial.");
             return;

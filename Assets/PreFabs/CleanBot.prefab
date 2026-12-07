@@ -81,6 +81,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 94e14a9ccf270e842b527bcd73584e90, type: 3}
       insertIndex: -1
       addedObject: {fileID: 5803212258055125218}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 94e14a9ccf270e842b527bcd73584e90, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5612556649231216343}
   m_SourcePrefab: {fileID: 100100000, guid: 94e14a9ccf270e842b527bcd73584e90, type: 3}
 --- !u!1 &663973755893491028 stripped
 GameObject:
@@ -112,7 +115,7 @@ Rigidbody:
   m_UseGravity: 1
   m_IsKinematic: 0
   m_Interpolate: 0
-  m_Constraints: 0
+  m_Constraints: 112
   m_CollisionDetection: 0
 --- !u!136 &6163792102615249222
 CapsuleCollider:
@@ -136,7 +139,7 @@ CapsuleCollider:
   m_Radius: 0.5
   m_Height: 1.5
   m_Direction: 1
-  m_Center: {x: 0, y: 0.75, z: 0}
+  m_Center: {x: 0, y: 0.7, z: 0}
 --- !u!114 &5803212258055125218
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -149,6 +152,29 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3fae538e2c471a0479322426132dc82b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Player_Movement
-  player: 0
+  playerID: 0
+  showBaseCircle: 1
+  baseCircleDiameter: 1.4
+  customCircleColor: {r: 0, g: 0, b: 0, a: 0}
   speed: 5
   turnSpeed: 15
+  deceleration: 25
+  escalaMaximaPorCarga: 1.7
+  penalizacionVelocidadMaxima: 0.5
+  velocidadEscaladoVisual: 6
+  visualTransform: {fileID: 0}
+--- !u!114 &5612556649231216343
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 663973755893491028}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b5cba5b947cd04242b9b495106f49e0b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Player_TrashCollector
+  cargaMaximaReferencia: 100
+  prefabChatarraSuelta: {fileID: 3397060361355313923, guid: bebd58c27ff84c24fac428c64d010a99, type: 3}
+  inmunidadRecogidaTrasRobo: 0.6

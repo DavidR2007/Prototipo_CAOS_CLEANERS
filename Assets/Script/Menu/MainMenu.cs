@@ -31,8 +31,8 @@ public class MainMenu : MonoBehaviour
     [SerializeField] private Button firstCreditsButton;
 
     [Header("Configuración de Escena")]
-    [Tooltip("Nombre de la escena de juego/arena que cargará el botón Play")]
-    [SerializeField] private string gameSceneName = "MAIN";
+    [Tooltip("Nombre de la escena del Lobby (o arena) que cargará el botón Play")]
+    [SerializeField] private string gameSceneName = "LOBBY";
 
     [Header("Feedback de Audio (Opcional)")]
     [SerializeField] private AudioSource uiAudioSource;
@@ -42,6 +42,21 @@ public class MainMenu : MonoBehaviour
     {
         // Corrección automática de UI: asegurar que el Canvas escale a 1920x1080 y no se vea pegado ni deformado
         EnsureCanvasScaling();
+
+        Canvas canvasMenu = GetComponentInParent<Canvas>();
+        if (canvasMenu == null)
+        {
+            foreach (Canvas c in FindObjectsByType<Canvas>(FindObjectsInactive.Include))
+            {
+                if (c != null && c.gameObject.scene == gameObject.scene && c.GetComponent<ScreenTransitionOverlay>() == null)
+                {
+                    canvasMenu = c;
+                    break;
+                }
+            }
+        }
+        MainMenuAmbientParticles.AsegurarEnCanvas(canvasMenu);
+        MainMenuCleanerBot.AsegurarEnCanvas(canvasMenu);
 
         // Asegurar que solo el panel principal esté activo al iniciar
         ShowOnlyMainPanel();
@@ -54,7 +69,18 @@ public class MainMenu : MonoBehaviour
 
     private void EnsureCanvasScaling()
     {
-        CanvasScaler scaler = GetComponentInParent<CanvasScaler>() ?? FindAnyObjectByType<CanvasScaler>();
+        CanvasScaler scaler = GetComponentInParent<CanvasScaler>();
+        if (scaler == null)
+        {
+            foreach (CanvasScaler s in FindObjectsByType<CanvasScaler>(FindObjectsInactive.Include))
+            {
+                if (s != null && s.gameObject.scene == gameObject.scene && s.GetComponent<ScreenTransitionOverlay>() == null)
+                {
+                    scaler = s;
+                    break;
+                }
+            }
+        }
         if (scaler != null && scaler.uiScaleMode == CanvasScaler.ScaleMode.ConstantPixelSize)
         {
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
@@ -71,47 +97,47 @@ public class MainMenu : MonoBehaviour
     {
         PlaySound();
         Debug.Log($"[MainMenu] Click en PLAY. Intentando cargar escena: '{gameSceneName}'");
-
-        try
-        {
-            SceneManager.LoadScene(gameSceneName);
-        }
-        catch (System.Exception ex)
-        {
-            Debug.LogError($"[MainMenu] Error al cargar escena '{gameSceneName}': {ex.Message}. Intentando por índice 1...");
-            if (SceneManager.sceneCountInBuildSettings > 1)
-            {
-                SceneManager.LoadScene(1);
-            }
-        }
+        ScreenTransitionOverlay.CargarEscena(gameSceneName, fallbackBuildIndex: 1);
     }
 
     public void OpenOptions()
     {
         PlaySound();
-        SetPanelState(options: true);
-        SelectButton(firstOptionsButton);
+        ScreenTransitionOverlay.CambiarPanel(() =>
+        {
+            SetPanelState(options: true);
+            SelectButton(firstOptionsButton);
+        });
     }
 
     public void CloseOptions()
     {
         PlaySound();
-        SetPanelState(options: false);
-        SelectButton(firstMainButton);
+        ScreenTransitionOverlay.CambiarPanel(() =>
+        {
+            SetPanelState(options: false);
+            SelectButton(firstMainButton);
+        });
     }
 
     public void OpenCredits()
     {
         PlaySound();
-        SetPanelState(credits: true);
-        SelectButton(firstCreditsButton);
+        ScreenTransitionOverlay.CambiarPanel(() =>
+        {
+            SetPanelState(credits: true);
+            SelectButton(firstCreditsButton);
+        });
     }
 
     public void CloseCredits()
     {
         PlaySound();
-        SetPanelState(credits: false);
-        SelectButton(firstMainButton);
+        ScreenTransitionOverlay.CambiarPanel(() =>
+        {
+            SetPanelState(credits: false);
+            SelectButton(firstMainButton);
+        });
     }
 
     /// <summary>

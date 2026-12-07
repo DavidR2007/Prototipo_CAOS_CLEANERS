@@ -96,6 +96,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Trash
   puntos: 25
+  cargaMinimaRequerida: 30
 --- !u!1 &7341108329034186967
 GameObject:
   m_ObjectHideFlags: 0

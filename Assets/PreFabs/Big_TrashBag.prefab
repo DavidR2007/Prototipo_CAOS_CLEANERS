@@ -47,7 +47,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5e1df9895dc760b4f905e791637b323e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Trash
-  puntos: 100
+  puntos: 50
+  cargaMinimaRequerida: 60
 --- !u!54 &7086463954030055693
 Rigidbody:
   m_ObjectHideFlags: 0

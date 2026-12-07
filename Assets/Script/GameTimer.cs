@@ -129,7 +129,7 @@ public class GameTimer : MonoBehaviour
         }
         else if (tiempoRestante > 10f)
         {
-            textoTimer.color = Color.white;
+            textoTimer.color = Color.black;
         }
     }
 

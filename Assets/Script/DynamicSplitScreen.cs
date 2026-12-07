@@ -55,7 +55,7 @@ public class DynamicSplitScreen : MonoBehaviour
     public bool IsSplit => isSplit;
     public float SplitProgress => splitProgress;
 
-    private void Awake()
+    private void Start()
     {
         ResolveReferences();
         InitializePlayerSlots();
@@ -100,40 +100,67 @@ public class DynamicSplitScreen : MonoBehaviour
     /// </summary>
     private void InitializePlayerSlots()
     {
-        if (playerSlots == null || playerSlots.Count == 0)
+        if (playerSlots != null && playerSlots.Count > 0)
+        {
+            // Filtrar slots cuyo jugador haya sido desactivado desde el Lobby
+            for (int i = playerSlots.Count - 1; i >= 0; i--)
+            {
+                var slot = playerSlots[i];
+                if (slot == null || slot.player == null || !slot.player.gameObject.activeInHierarchy)
+                {
+                    if (slot != null && slot.camera != null && slot.camera != cameraP1)
+                    {
+                        slot.camera.gameObject.SetActive(false);
+                    }
+                    playerSlots.RemoveAt(i);
+                }
+            }
+        }
+        else
         {
             playerSlots = new List<PlayerCameraSlot>();
 
-            // Registrar P1 y P2 si están presentes
-            if (player1 != null && cameraP1 != null)
-            {
-                playerSlots.Add(new PlayerCameraSlot { player = player1, camera = cameraP1 });
-            }
-
-            if (player2 != null && cameraP2 != null)
-            {
-                playerSlots.Add(new PlayerCameraSlot { player = player2, camera = cameraP2 });
-            }
-
-            // Buscar si existen P3 y P4 en escena
             var allMovements = FindObjectsByType<Player_Movement>(FindObjectsInactive.Exclude);
             System.Array.Sort(allMovements, (a, b) => a.PlayerIndex.CompareTo(b.PlayerIndex));
 
             foreach (var mov in allMovements)
             {
-                if (mov.PlayerIndex >= 2 && mov.PlayerIndex <= 3)
+                Camera cam = ObtenerOClonarCamaraJugador(mov.PlayerIndex);
+                if (cam != null)
                 {
-                    string camName = $"P{mov.PlayerIndex + 1}_Camera";
-                    var camObj = GameObject.Find(camName);
-                    if (camObj != null && camObj.TryGetComponent<Camera>(out var extraCam))
-                    {
-                        playerSlots.Add(new PlayerCameraSlot { player = mov.transform, camera = extraCam });
-                    }
+                    playerSlots.Add(new PlayerCameraSlot { player = mov.transform, camera = cam });
                 }
             }
         }
 
         ConfigureTargetRects();
+    }
+
+    private Camera ObtenerOClonarCamaraJugador(int playerIndex)
+    {
+        if (playerIndex == 0 && cameraP1 != null) return cameraP1;
+        if (playerIndex == 1 && cameraP2 != null) return cameraP2;
+
+        string camName = $"P{playerIndex + 1}_Camera";
+        var existing = GameObject.Find(camName) ?? GameObject.Find($"Camera_P{playerIndex + 1}");
+        if (existing != null && existing.TryGetComponent<Camera>(out var foundCam))
+        {
+            return foundCam;
+        }
+
+        Camera plantilla = cameraP1 != null ? cameraP1 : Camera.main;
+        if (plantilla == null) return null;
+
+        GameObject nuevaCamObj = Instantiate(plantilla.gameObject);
+        nuevaCamObj.name = camName;
+
+        // Quitar componentes que no deben duplicarse en cámaras secundarias
+        if (nuevaCamObj.TryGetComponent<AudioListener>(out var listener)) Destroy(listener);
+        if (nuevaCamObj.TryGetComponent<DynamicSplitScreen>(out var split)) Destroy(split);
+
+        Camera nuevaCam = nuevaCamObj.GetComponent<Camera>();
+        if (playerIndex == 1 && cameraP2 == null) cameraP2 = nuevaCam;
+        return nuevaCam;
     }
 
     /// <summary>
