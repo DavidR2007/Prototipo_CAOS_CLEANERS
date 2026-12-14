@@ -155,6 +155,11 @@ public class MainMenu : MonoBehaviour
 #endif
     }
 
+    public void SetTutorialActivo(bool activo)
+    {
+        GameSessionConfig.NeedTutorial = activo;
+    }
+
     private void ShowOnlyMainPanel()
     {
         if (mainPanel != null) mainPanel.SetActive(true);

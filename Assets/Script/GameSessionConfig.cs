@@ -1,6 +1,20 @@
+using UnityEngine;
+
 public static class GameSessionConfig
 {
+    private const string PREF_NEED_TUTORIAL = "Setting_NeedTutorial";
+
     public static bool ConfiguradoDesdeLobby { get; set; } = false;
+
+    public static bool NeedTutorial
+    {
+        get => PlayerPrefs.GetInt(PREF_NEED_TUTORIAL, 0) == 1;
+        set
+        {
+            PlayerPrefs.SetInt(PREF_NEED_TUTORIAL, value ? 1 : 0);
+            PlayerPrefs.Save();
+        }
+    }
 
     private static readonly bool[] jugadoresActivos = new bool[4] { false, false, false, false };
 

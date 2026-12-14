@@ -37,6 +37,8 @@ public class Player_Combat : MonoBehaviour
 
     public bool EstaEnDash => tiempoDashRestante > 0f;
     public bool EstaEnParry => tiempoParryRestante > 0f;
+    public float DashProgresoListo => cooldownDash > 0f ? 1f - Mathf.Clamp01(tiempoCooldownDash / cooldownDash) : 1f;
+    public float ParryProgresoListo => cooldownParry > 0f ? 1f - Mathf.Clamp01(tiempoCooldownParry / cooldownParry) : 1f;
 
     private void Awake()
     {

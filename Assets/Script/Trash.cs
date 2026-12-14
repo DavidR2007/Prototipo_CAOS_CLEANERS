@@ -28,7 +28,7 @@ public class Trash : MonoBehaviour
             ? jugador.position + Vector3.up * 2.2f
             : transform.position + Vector3.up * 1.8f;
 
-        CrearAvisoFlotante($"¡Faltan {cargaMinimaRequerida - cargaActual}!", origenAviso);
+        CrearAvisoFlotante($"Need {cargaMinimaRequerida - cargaActual} more!", origenAviso);
         StartCoroutine(SacudirBrevemente());
     }
 

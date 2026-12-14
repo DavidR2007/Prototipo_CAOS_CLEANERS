@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
 using TMPro;
 
 /// <summary>
@@ -30,6 +31,10 @@ public class GestorPuntos : MonoBehaviour
 
     [Tooltip("Texto para la puntuación del Jugador 4")]
     public TextMeshProUGUI textoP4;
+
+    [Header("Fondos de Marcadores (Opcional)")]
+    [Tooltip("Si los textos están dentro de paneles/fondos, puedes arrastrarlos aquí o se detectarán automáticamente si son el padre directo")]
+    public GameObject[] fondosJugadores = new GameObject[4];
 
     [Header("Valores en Tiempo Real (Solo Lectura)")]
     [SerializeField] private int puntosP1 = 0;
@@ -110,6 +115,12 @@ public class GestorPuntos : MonoBehaviour
             {
                 bool estaEnPartida = indicesPresentes.Contains(i);
                 textosJugadores[i].gameObject.SetActive(estaEnPartida);
+
+                GameObject fondo = ObtenerFondoJugador(i);
+                if (fondo != null)
+                {
+                    fondo.SetActive(estaEnPartida);
+                }
 
                 if (estaEnPartida)
                 {
@@ -275,5 +286,27 @@ public class GestorPuntos : MonoBehaviour
         textoP2 = textosJugadores[1];
         textoP3 = textosJugadores[2];
         textoP4 = textosJugadores[3];
+    }
+
+    private GameObject ObtenerFondoJugador(int i)
+    {
+        if (fondosJugadores != null && i < fondosJugadores.Length && fondosJugadores[i] != null)
+        {
+            return fondosJugadores[i];
+        }
+
+        if (textosJugadores[i] == null) return null;
+        Transform padre = textosJugadores[i].transform.parent;
+        if (padre == null || padre.GetComponent<Canvas>() != null || padre.name == "HUD_Puntuaciones")
+        {
+            return null;
+        }
+
+        if (padre.GetComponent<Image>() != null || padre.GetComponent<RawImage>() != null)
+        {
+            return padre.gameObject;
+        }
+
+        return null;
     }
 }

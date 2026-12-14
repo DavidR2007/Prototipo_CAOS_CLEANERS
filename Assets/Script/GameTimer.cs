@@ -183,20 +183,19 @@ public class GameTimer : MonoBehaviour
             if (ganadores.Count == 1)
             {
                 int pGanador = ganadores[0];
-                textoGanador.text = $"¡VICTORIA!\n<size=80%>¡JUGADOR {pGanador + 1} GANA!</size>\n<size=60%>{maxPuntos} PUNTOS</size>";
+                textoGanador.text = $"VICTORY!\n<size=80%>PLAYER {pGanador + 1} WINS!</size>\n<size=60%>{maxPuntos} PTS</size>";
                 textoGanador.color = coloresJugador[pGanador];
             }
             else
             {
-                // Empate
                 string nombresEmpate = "";
                 for (int i = 0; i < ganadores.Count; i++)
                 {
-                    nombresEmpate += $"JUGADOR {ganadores[i] + 1}";
-                    if (i < ganadores.Count - 1) nombresEmpate += " Y ";
+                    nombresEmpate += $"PLAYER {ganadores[i] + 1}";
+                    if (i < ganadores.Count - 1) nombresEmpate += " & ";
                 }
 
-                textoGanador.text = $"¡EMPATE!\n<size=70%>{nombresEmpate}</size>\n<size=60%>{maxPuntos} PUNTOS</size>";
+                textoGanador.text = $"TIE!\n<size=70%>{nombresEmpate}</size>\n<size=60%>{maxPuntos} PTS</size>";
                 textoGanador.color = Color.yellow;
             }
         }

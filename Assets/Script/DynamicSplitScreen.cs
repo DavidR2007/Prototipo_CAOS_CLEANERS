@@ -133,7 +133,31 @@ public class DynamicSplitScreen : MonoBehaviour
             }
         }
 
+        DesactivarCamarasSobrantes();
         ConfigureTargetRects();
+    }
+
+    private void DesactivarCamarasSobrantes()
+    {
+        var activas = new HashSet<Camera>();
+        for (int i = 0; i < playerSlots.Count; i++)
+        {
+            if (playerSlots[i]?.camera != null)
+            {
+                playerSlots[i].camera.depth = i;
+                activas.Add(playerSlots[i].camera);
+            }
+        }
+
+        foreach (Camera cam in FindObjectsByType<Camera>(FindObjectsInactive.Exclude))
+        {
+            if (cam == null || activas.Contains(cam)) continue;
+            string n = cam.gameObject.name;
+            if (n.StartsWith("P") && n.Contains("Camera") || n.StartsWith("Camera_P"))
+            {
+                cam.gameObject.SetActive(false);
+            }
+        }
     }
 
     private Camera ObtenerOClonarCamaraJugador(int playerIndex)
@@ -170,23 +194,30 @@ public class DynamicSplitScreen : MonoBehaviour
     {
         int count = playerSlots.Count;
 
-        if (count <= 2)
+        if (count <= 1)
+        {
+            playerSlots[0].targetSplitRect = new Rect(0f, 0f, 1f, 1f);
+        }
+        else if (count == 2)
         {
             // 2 Jugadores: Mitad izquierda y mitad derecha
-            if (count > 0) playerSlots[0].targetSplitRect = new Rect(0f, 0f, 0.5f, 1f);
-            if (count > 1) playerSlots[1].targetSplitRect = new Rect(0.5f, 0f, 0.5f, 1f);
+            playerSlots[0].targetSplitRect = new Rect(0f, 0f, 0.5f, 1f);
+            playerSlots[1].targetSplitRect = new Rect(0.5f, 0f, 0.5f, 1f);
+        }
+        else if (count == 3)
+        {
+            // 3 Jugadores: P1 arriba-izq, P2 arriba-der, P3 mitad inferior completa (sin hueco negro)
+            playerSlots[0].targetSplitRect = new Rect(0f, 0.5f, 0.5f, 0.5f);
+            playerSlots[1].targetSplitRect = new Rect(0.5f, 0.5f, 0.5f, 0.5f);
+            playerSlots[2].targetSplitRect = new Rect(0f, 0f, 1f, 0.5f);
         }
         else
         {
-            // 3 o 4 Jugadores: Cuadrantes 2x2
-            // P1: Arriba Izquierda
+            // 4 Jugadores: Cuadrantes 2x2
             playerSlots[0].targetSplitRect = new Rect(0f, 0.5f, 0.5f, 0.5f);
-            // P2: Arriba Derecha
             playerSlots[1].targetSplitRect = new Rect(0.5f, 0.5f, 0.5f, 0.5f);
-            // P3: Abajo Izquierda
-            if (count > 2) playerSlots[2].targetSplitRect = new Rect(0f, 0f, 0.5f, 0.5f);
-            // P4: Abajo Derecha
-            if (count > 3) playerSlots[3].targetSplitRect = new Rect(0.5f, 0f, 0.5f, 0.5f);
+            playerSlots[2].targetSplitRect = new Rect(0f, 0f, 0.5f, 0.5f);
+            playerSlots[3].targetSplitRect = new Rect(0.5f, 0f, 0.5f, 0.5f);
         }
     }
 

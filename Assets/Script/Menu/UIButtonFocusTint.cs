@@ -171,6 +171,13 @@ public class UIButtonFocusTint : MonoBehaviour, IPointerEnterHandler, IPointerEx
             shaderFiltroGris = Resources.Load<Shader>("Shaders/ButtonGreyFilter") ?? Shader.Find("UI/ButtonGreyFilter");
         }
 
+        if (gameObject.name.StartsWith("Tarjeta_P"))
+        {
+            saturacionInactivo = 0.92f;
+            brilloInactivo = 0.94f;
+            escalaEnFoco = 1.015f;
+        }
+
         Graphic[] todos = GetComponentsInChildren<Graphic>(true);
         var lista = new List<Graphic>();
 

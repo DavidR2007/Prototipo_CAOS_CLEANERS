@@ -19,8 +19,10 @@ public class PlayerRadar : MonoBehaviour
     {
         public Player_Movement playerMovement;
         public Camera playerCamera;
+        public Transform playerTransform => playerMovement != null ? playerMovement.transform : null;
         // Flechas que este jugador ve apuntando hacia cada uno de sus rivales
         public Dictionary<int, RectTransform> rivalArrows = new Dictionary<int, RectTransform>();
+        public RectTransform recyclerArrow;
     }
 
     [Header("Ajustes Visuales")]
@@ -41,6 +43,8 @@ public class PlayerRadar : MonoBehaviour
 
     // Estructuras internas
     private List<PlayerIndicatorData> playerEntries = new List<PlayerIndicatorData>();
+    private Transform recyclerTarget;
+    private static readonly Color RecyclerColor = new Color(0.35f, 0.94f, 1.0f, 1f);
     private Canvas radarCanvas;
     private static Sprite proceduralArrowSprite;
     private static Texture2D proceduralTexture;
@@ -167,7 +171,8 @@ public class PlayerRadar : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (playerEntries.Count < 2) return;
+        if (playerEntries.Count == 0) return;
+        if (playerEntries.Count < 2 && recyclerTarget == null) return;
 
         // Ocultar flechas del radar cuando el juego está en pausa o terminado (Time.timeScale == 0)
         if (Time.timeScale == 0f)
@@ -203,6 +208,27 @@ public class PlayerRadar : MonoBehaviour
 
                 UpdateRivalIndicator(myEntry.playerCamera, rivalEntry.playerMovement.transform.position, arrow);
             }
+
+            if (recyclerTarget != null && myEntry.recyclerArrow != null)
+            {
+                UpdateRivalIndicator(myEntry.playerCamera, recyclerTarget.position, myEntry.recyclerArrow);
+            }
+        }
+    }
+
+    public void ActivarPingRecicladora(Transform recicladora)
+    {
+        recyclerTarget = recicladora;
+        if (recyclerTarget == null) return;
+
+        EnsureCanvasAndSprite();
+        foreach (var entry in playerEntries)
+        {
+            if (entry.recyclerArrow == null && entry.playerMovement != null)
+            {
+                string arrowName = $"Arrow_P{entry.playerMovement.PlayerIndex + 1}_Recycler";
+                entry.recyclerArrow = CreateArrowUIElement(arrowName, RecyclerColor);
+            }
         }
     }
 
@@ -212,6 +238,7 @@ public class PlayerRadar : MonoBehaviour
         {
             if (kvp.Value != null) kvp.Value.gameObject.SetActive(false);
         }
+        if (entry.recyclerArrow != null) entry.recyclerArrow.gameObject.SetActive(false);
     }
 
     /// <summary>

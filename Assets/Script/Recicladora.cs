@@ -211,7 +211,7 @@ public class Recicladora : MonoBehaviour
             else
             {
                 int porcentaje = Mathf.RoundToInt(progreso * 100f);
-                textoEstado.text = $"P{jugador.PlayerIndex + 1} reciclando... {porcentaje}% (x{multiplicador:0.##})";
+                textoEstado.text = $"P{jugador.PlayerIndex + 1} recycling... {porcentaje}% (x{multiplicador:0.##})";
             }
         }
     }

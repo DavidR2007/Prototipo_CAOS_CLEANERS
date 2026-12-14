@@ -73,8 +73,16 @@ public class Player_Movement : MonoBehaviour
     private Vector3 currentInputDirection;
     private bool isInputActive;
     private SpriteRenderer baseCircleRenderer;
+    private SpriteRenderer parryCircleRenderer;
+    private Material matDashRing;
+    private Material matParryRing;
     private static Sprite baseRingSprite;
     private static Texture2D baseRingTexture;
+    private static readonly int PropFill = Shader.PropertyToID("_Fill");
+    private static readonly int PropInnerRadius = Shader.PropertyToID("_InnerRadius");
+    private static readonly int PropOuterRadius = Shader.PropertyToID("_OuterRadius");
+    private static readonly int PropEmptyAlpha = Shader.PropertyToID("_EmptyAlpha");
+    private static readonly int PropInnerGlowAlpha = Shader.PropertyToID("_InnerGlowAlpha");
     private Vector3 initialPosition;
     private Quaternion initialRotation;
     private Vector3 initialScale;
@@ -276,6 +284,14 @@ public class Player_Movement : MonoBehaviour
         }
 
         ActualizarTamanoPorCarga();
+        ActualizarAnillosCooldown();
+    }
+
+    private void ActualizarAnillosCooldown()
+    {
+        if (playerCombat == null) return;
+        if (matDashRing != null) matDashRing.SetFloat(PropFill, playerCombat.DashProgresoListo);
+        if (matParryRing != null) matParryRing.SetFloat(PropFill, playerCombat.ParryProgresoListo);
     }
 
     private void ActualizarTamanoPorCarga()
@@ -452,12 +468,75 @@ public class Player_Movement : MonoBehaviour
 
         if (baseCircleRenderer != null)
         {
-            baseCircleRenderer.sprite = GetOrCreateRingSprite();
+            Shader shaderRing = Resources.Load<Shader>("Shaders/RadialCooldownRing") ?? Shader.Find("UI/RadialCooldownRing");
+            if (shaderRing != null)
+            {
+                baseCircleRenderer.sprite = GetOrCreateSolidSprite();
+                matDashRing = new Material(shaderRing);
+                matDashRing.SetFloat(PropInnerRadius, 0.27f);
+                matDashRing.SetFloat(PropOuterRadius, 0.405f);
+                matDashRing.SetFloat(PropEmptyAlpha, 0.18f);
+                matDashRing.SetFloat(PropInnerGlowAlpha, 0.16f);
+                matDashRing.SetFloat(PropFill, 1f);
+                baseCircleRenderer.material = matDashRing;
+            }
+            else
+            {
+                baseCircleRenderer.sprite = GetOrCreateRingSprite();
+            }
+
             baseCircleRenderer.color = GetPlayerColor();
-            baseCircleRenderer.sortingOrder = 1; // Se dibuja sobre el suelo
+            baseCircleRenderer.sortingOrder = 1;
         }
 
         ringObj.SetActive(showBaseCircle);
+
+        // Anillo exterior fino azul oscuro para el cooldown de Parry/Escudo
+        Transform existingParry = transform.Find("ParryCooldownCircle");
+        GameObject parryObj = existingParry != null ? existingParry.gameObject : new GameObject("ParryCooldownCircle");
+        parryObj.transform.SetParent(transform, false);
+        parryObj.transform.localPosition = new Vector3(0f, 0.025f, 0f);
+        parryObj.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        parryObj.transform.localScale = Vector3.one * baseCircleDiameter;
+
+        if (!parryObj.TryGetComponent<SpriteRenderer>(out parryCircleRenderer) || parryCircleRenderer == null)
+        {
+            parryCircleRenderer = parryObj.AddComponent<SpriteRenderer>();
+        }
+
+        Shader shaderParry = Resources.Load<Shader>("Shaders/RadialCooldownRing") ?? Shader.Find("UI/RadialCooldownRing");
+        if (shaderParry != null)
+        {
+            parryCircleRenderer.sprite = GetOrCreateSolidSprite();
+            matParryRing = new Material(shaderParry);
+            matParryRing.SetFloat(PropInnerRadius, 0.438f);
+            matParryRing.SetFloat(PropOuterRadius, 0.482f);
+            matParryRing.SetFloat(PropEmptyAlpha, 0.14f);
+            matParryRing.SetFloat(PropInnerGlowAlpha, 0f);
+            matParryRing.SetFloat(PropFill, 1f);
+            parryCircleRenderer.material = matParryRing;
+        }
+        else
+        {
+            parryCircleRenderer.sprite = GetOrCreateRingSprite();
+        }
+
+        parryCircleRenderer.color = new Color(0.06f, 0.27f, 0.82f, 0.96f);
+        parryCircleRenderer.sortingOrder = 2;
+        parryObj.SetActive(showBaseCircle);
+    }
+
+    private static Sprite solidQuadSprite;
+    private static Sprite GetOrCreateSolidSprite()
+    {
+        if (solidQuadSprite != null) return solidQuadSprite;
+        Texture2D tex = new Texture2D(4, 4, TextureFormat.RGBA32, false);
+        Color[] px = new Color[16];
+        for (int i = 0; i < px.Length; i++) px[i] = Color.white;
+        tex.SetPixels(px);
+        tex.Apply();
+        solidQuadSprite = Sprite.Create(tex, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4f);
+        return solidQuadSprite;
     }
 
     public Color GetPlayerColor()
