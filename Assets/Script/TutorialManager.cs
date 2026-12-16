@@ -24,6 +24,7 @@ public class TutorialManager : MonoBehaviour
     [Header("Escenas Destino (Ruleta)")]
     [SerializeField] private string escenaMapa1 = "map_1";
     [SerializeField] private string escenaMapa2 = "map_2";
+    [SerializeField] private string escenaMapa3 = "map_3";
     [SerializeField] private float distanciaMinimaMovimiento = 3.5f;
     [SerializeField] private float pausaEntreFases = 1.25f;
     [SerializeField] private float retardoAlCompletar = 2.0f;
@@ -176,8 +177,8 @@ public class TutorialManager : MonoBehaviour
         textoInstruccionFase.text = "Get ready for the next step...";
         yield return new WaitForSecondsRealtime(pausaEntreFases);
 
-        IniciarFase(faseActual + 1);
         enTransicionFase = false;
+        IniciarFase(faseActual + 1);
     }
 
     private void IniciarFase(FaseTutorial nuevaFase)
@@ -197,6 +198,11 @@ public class TutorialManager : MonoBehaviour
             }
         }
 
+        if (faseActual == FaseTutorial.Reciclar)
+        {
+            ActivarGuiaRecicladora();
+        }
+
         ActualizarHUD();
     }
 
@@ -207,7 +213,7 @@ public class TutorialManager : MonoBehaviour
         {
             GameSessionConfig.NeedTutorial = false;
         }
-        MapRouletteOverlay.MostrarYSeleccionar(escenaMapa1, escenaMapa2);
+        MapRouletteOverlay.MostrarYSeleccionar(escenaMapa1, escenaMapa2, escenaMapa3);
     }
 
     private void DetectarJugadores()
@@ -274,6 +280,7 @@ public class TutorialManager : MonoBehaviour
         trt.offsetMin = new Vector2(18f, 0f);
         trt.offsetMax = new Vector2(-18f, -4f);
         textoTituloFase = titObj.GetComponent<TextMeshProUGUI>();
+        UIFontTheme.AplicarFuenteTitulo(textoTituloFase);
         textoTituloFase.fontSize = 27;
         textoTituloFase.fontStyle = FontStyles.Bold;
         textoTituloFase.alignment = TextAlignmentOptions.Center;
@@ -286,6 +293,7 @@ public class TutorialManager : MonoBehaviour
         irt.offsetMin = new Vector2(22f, 4f);
         irt.offsetMax = new Vector2(-22f, 0f);
         textoInstruccionFase = insObj.GetComponent<TextMeshProUGUI>();
+        UIFontTheme.AplicarFuenteTexto(textoInstruccionFase);
         textoInstruccionFase.fontSize = 20;
         textoInstruccionFase.color = new Color(0.86f, 0.96f, 1f, 1f);
         textoInstruccionFase.alignment = TextAlignmentOptions.Center;
@@ -330,6 +338,7 @@ public class TutorialManager : MonoBehaviour
             xrt.offsetMax = new Vector2(-14f, -8f);
 
             jugadores[i].textoTarjeta = txt.GetComponent<TextMeshProUGUI>();
+            UIFontTheme.AplicarFuenteTexto(jugadores[i].textoTarjeta);
             jugadores[i].textoTarjeta.fontSize = 18;
             jugadores[i].textoTarjeta.alignment = TextAlignmentOptions.Center;
         }
@@ -356,6 +365,7 @@ public class TutorialManager : MonoBehaviour
         btr.offsetMin = Vector2.zero;
         btr.offsetMax = Vector2.zero;
         TextMeshProUGUI tmp = btnTxt.GetComponent<TextMeshProUGUI>();
+        UIFontTheme.AplicarFuenteTexto(tmp);
         tmp.text = "SKIP (ENTER)";
         tmp.fontSize = 20;
         tmp.fontStyle = FontStyles.Bold;
@@ -454,35 +464,50 @@ public class TutorialManager : MonoBehaviour
         Recicladora recicladora = FindAnyObjectByType<Recicladora>();
         if (recicladora == null) return;
 
-        PlayerRadar radar = FindAnyObjectByType<PlayerRadar>();
-        if (radar == null)
-        {
-            radar = gameObject.AddComponent<PlayerRadar>();
-        }
-        radar.ActivarPingRecicladora(recicladora.transform);
-
         GameObject marcadorObj = new GameObject("Marcador_Recicladora");
         posBaseMarcador = recicladora.transform.position + Vector3.up * 3.8f;
         marcadorObj.transform.position = posBaseMarcador;
         marcadorRecicladora = marcadorObj.transform;
 
         textoMarcadorRecicladora = marcadorObj.AddComponent<TextMeshPro>();
+        UIFontTheme.AplicarFuenteTitulo(textoMarcadorRecicladora);
         textoMarcadorRecicladora.text = "RECYCLER\n▼";
         textoMarcadorRecicladora.fontSize = 6.5f;
         textoMarcadorRecicladora.fontStyle = FontStyles.Bold;
         textoMarcadorRecicladora.alignment = TextAlignmentOptions.Center;
-        textoMarcadorRecicladora.color = new Color(0.36f, 0.88f, 1.0f, 0.95f);
+        textoMarcadorRecicladora.color = new Color(0.50f, 1.0f, 0.86f, 1f);
 
         RectTransform rt = textoMarcadorRecicladora.GetComponent<RectTransform>();
         rt.sizeDelta = new Vector2(10f, 3.5f);
 
         MeshRenderer mr = textoMarcadorRecicladora.GetComponent<MeshRenderer>();
         if (mr != null) mr.sortingOrder = 55;
+
+        // Oculto hasta llegar a la última fase (Reciclar)
+        marcadorObj.SetActive(false);
+    }
+
+    private void ActivarGuiaRecicladora()
+    {
+        Recicladora recicladora = FindAnyObjectByType<Recicladora>();
+        if (recicladora == null) return;
+
+        if (marcadorRecicladora != null)
+        {
+            marcadorRecicladora.gameObject.SetActive(true);
+        }
+
+        PlayerRadar radar = FindAnyObjectByType<PlayerRadar>();
+        if (radar == null)
+        {
+            radar = gameObject.AddComponent<PlayerRadar>();
+        }
+        radar.ActivarPingRecicladora(recicladora.transform);
     }
 
     private void ActualizarMarcadorRecicladora()
     {
-        if (marcadorRecicladora == null) return;
+        if (marcadorRecicladora == null || !marcadorRecicladora.gameObject.activeSelf) return;
 
         bool esFaseReciclar = faseActual == FaseTutorial.Reciclar;
         float velBob = esFaseReciclar ? 5.5f : 2.8f;

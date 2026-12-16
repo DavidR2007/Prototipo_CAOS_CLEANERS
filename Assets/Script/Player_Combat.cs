@@ -74,18 +74,35 @@ public class Player_Combat : MonoBehaviour
         {
             Vector3 velActual = rb.linearVelocity;
             Vector3 impulso = transform.forward * fuerzaDash;
-            rb.linearVelocity = new Vector3(impulso.x, velActual.y, impulso.z);
+            // Evitar que al chocar con bordes de chatarra el jugador salga volando hacia arriba
+            float velY = Mathf.Min(velActual.y, 0f);
+            rb.linearVelocity = new Vector3(impulso.x, velY, impulso.z);
         }
     }
 
     private void OnCollisionEnter(Collision collision)
     {
+        AnularSaltoPorChatarraEnDash(collision.collider);
         ProcesarColisionDash(collision.collider);
     }
 
     private void OnCollisionStay(Collision collision)
     {
+        AnularSaltoPorChatarraEnDash(collision.collider);
         ProcesarColisionDash(collision.collider);
+    }
+
+    private void AnularSaltoPorChatarraEnDash(Collider other)
+    {
+        if (!EstaEnDash || rb == null) return;
+        if (other.GetComponent<Trash>() != null || other.GetComponentInParent<Trash>() != null)
+        {
+            Vector3 v = rb.linearVelocity;
+            if (v.y > 0f)
+            {
+                rb.linearVelocity = new Vector3(v.x, 0f, v.z);
+            }
+        }
     }
 
     private void ProcesarColisionDash(Collider other)
@@ -179,6 +196,7 @@ public class Player_Combat : MonoBehaviour
 
     private bool LeerBotonDash()
     {
+        if (GamepadMenuNavigator.HayMenuActivo) return false;
         int idx = movimiento.PlayerIndex;
 
         if (NetworkServer.Instance != null && NetworkServer.Instance.ConsumeAction(idx))
@@ -206,6 +224,7 @@ public class Player_Combat : MonoBehaviour
 
     private bool LeerBotonParry()
     {
+        if (GamepadMenuNavigator.HayMenuActivo) return false;
         int idx = movimiento.PlayerIndex;
 
         if (Gamepad.all.Count > idx && Gamepad.all[idx] != null && Gamepad.all[idx].buttonEast.wasPressedThisFrame)
@@ -287,37 +306,24 @@ public class Player_Combat : MonoBehaviour
         Renderer rend = escudoVisual.GetComponent<Renderer>();
         if (rend != null)
         {
-            Material mat = rend.material;
-            Color azulTranslucido = new Color(0.15f, 0.78f, 1f, 0.35f);
-
-            if (mat.HasProperty("_Surface"))
+            Shader shieldShader = Resources.Load<Shader>("Shaders/ParryShield") ?? Shader.Find("FX/ParryShield");
+            if (shieldShader != null)
             {
-                mat.SetFloat("_Surface", 1f); // Transparent en URP
-                mat.SetFloat("_Blend", 0f);
-                mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-                mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-                mat.SetInt("_ZWrite", 0);
-                mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-                mat.renderQueue = 3000;
+                Material mat = new Material(shieldShader);
+                mat.SetColor("_Color", new Color(0.15f, 0.78f, 1.0f, 0.24f));
+                mat.SetColor("_RimColor", new Color(0.75f, 0.98f, 1.0f, 0.92f));
+                mat.SetFloat("_RimPower", 2.0f);
+                rend.material = mat;
             }
-            else if (mat.HasProperty("_Mode"))
+            else
             {
-                mat.SetFloat("_Mode", 3f); // Transparent en Built-in Standard
-                mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-                mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-                mat.SetInt("_ZWrite", 0);
-                mat.EnableKeyword("_ALPHABLEND_ON");
-                mat.renderQueue = 3000;
+                Shader fallback = Shader.Find("Sprites/Default");
+                Material mat = new Material(fallback);
+                mat.color = new Color(0.18f, 0.80f, 1.0f, 0.35f);
+                rend.material = mat;
             }
-
-            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", azulTranslucido);
-            if (mat.HasProperty("_Color")) mat.color = azulTranslucido;
-
-            if (mat.HasProperty("_EmissionColor"))
-            {
-                mat.EnableKeyword("_EMISSION");
-                mat.SetColor("_EmissionColor", new Color(0.15f, 0.78f, 1f) * 1.4f);
-            }
+            rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            rend.receiveShadows = false;
         }
 
         escudoVisual.SetActive(false);

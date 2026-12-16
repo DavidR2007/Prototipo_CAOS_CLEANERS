@@ -11,7 +11,7 @@ using TMPro;
 public class GameStartCountdown : MonoBehaviour
 {
     [Header("Escenas y Tiempos")]
-    [SerializeField] private string[] escenasObjetivo = { "map_1", "map_2", "MAIN" };
+    [SerializeField] private string[] escenasObjetivo = { "map_1", "map_2", "map_3", "MAIN" };
     [SerializeField] private float duracionPorNumero = 0.85f;
     [SerializeField] private float duracionGo = 0.75f;
 
@@ -53,6 +53,7 @@ public class GameStartCountdown : MonoBehaviour
     {
         return sceneName.Equals("map_1", System.StringComparison.OrdinalIgnoreCase) ||
                sceneName.Equals("map_2", System.StringComparison.OrdinalIgnoreCase) ||
+               sceneName.Equals("map_3", System.StringComparison.OrdinalIgnoreCase) ||
                sceneName.Equals("MAIN", System.StringComparison.OrdinalIgnoreCase);
     }
 
@@ -219,7 +220,7 @@ public class GameStartCountdown : MonoBehaviour
     {
         Canvas canvas = gameObject.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 500;
+        canvas.sortingOrder = 1050;
 
         CanvasScaler scaler = gameObject.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
@@ -248,6 +249,7 @@ public class GameStartCountdown : MonoBehaviour
         textoRt.sizeDelta = new Vector2(640f, 260f);
 
         textoCuenta = txtObj.GetComponent<TextMeshProUGUI>();
+        UIFontTheme.AplicarFuenteTitulo(textoCuenta);
         textoCuenta.fontSize = 185;
         textoCuenta.fontStyle = FontStyles.Bold;
         textoCuenta.alignment = TextAlignmentOptions.Center;

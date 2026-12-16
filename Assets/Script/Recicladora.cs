@@ -30,16 +30,26 @@ public class Recicladora : MonoBehaviour
     [SerializeField] private TMP_Text textoEstado;
     [SerializeField] private Image barraProgreso;
 
+    [Header("Partículas de Reciclaje")]
+    [SerializeField] private ParticleSystem particulasReciclaje;
+
     private readonly Dictionary<Player_TrashCollector, float> progresoJugadores = new Dictionary<Player_TrashCollector, float>();
     private readonly List<Player_TrashCollector> bufferJugadores = new List<Player_TrashCollector>();
     private Vector3 centroLocalIzquierdo;
     private Vector3 centroLocalDerecho;
     private bool hayAlguienReciclando;
+    private Material matParticulasAuto;
 
     private void Start()
     {
         InicializarRodillos();
+        AsegurarParticulasReciclaje();
         ActualizarVisual(0f, null, 1f);
+    }
+
+    private void OnDestroy()
+    {
+        if (matParticulasAuto != null) Destroy(matParticulasAuto);
     }
 
     private void OnTriggerEnter(Collider other)
@@ -103,6 +113,7 @@ public class Recicladora : MonoBehaviour
                     int puntosGanados = jugador.AsegurarChatarra(multiplicador);
                     progresoJugadores[jugador] = 0f;
                     AudioManager.ReproducirSFX(AudioManager.TipoSFX.Reciclar);
+                    if (particulasReciclaje != null) particulasReciclaje.Emit(18);
                     Debug.Log($"[Recicladora] Jugador {jugador.PlayerIndex + 1} aseguró +{puntosGanados} pts (x{multiplicador:0.##})");
                     ActualizarVisual(0f, null, 1f);
                     continue;
@@ -125,6 +136,91 @@ public class Recicladora : MonoBehaviour
         }
 
         AnimarRodillos();
+        ActualizarParticulasReciclaje();
+    }
+
+    private void AsegurarParticulasReciclaje()
+    {
+        if (particulasReciclaje != null) return;
+
+        GameObject fxObj = new GameObject("Particulas_Reciclaje");
+        fxObj.transform.SetParent(transform, false);
+
+        if (rodilloIzquierdo != null && rodilloDerecho != null)
+        {
+            Vector3 pIzq = rodilloIzquierdo.TransformPoint(centroLocalIzquierdo);
+            Vector3 pDer = rodilloDerecho.TransformPoint(centroLocalDerecho);
+            fxObj.transform.position = (pIzq + pDer) * 0.5f + Vector3.up * 0.25f;
+        }
+        else
+        {
+            fxObj.transform.localPosition = new Vector3(0f, 0.9f, 0f);
+        }
+
+        particulasReciclaje = fxObj.AddComponent<ParticleSystem>();
+        particulasReciclaje.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+        var main = particulasReciclaje.main;
+        main.playOnAwake = false;
+        main.loop = true;
+        main.duration = 1f;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(0.4f, 0.75f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(2.2f, 4.5f);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.08f, 0.18f);
+        main.gravityModifier = 0.65f;
+        main.simulationSpace = ParticleSystemSimulationSpace.World;
+        main.maxParticles = 80;
+        main.startColor = new ParticleSystem.MinMaxGradient(
+            new Color(0.32f, 0.95f, 1.0f, 1f),
+            new Color(1.0f, 0.80f, 0.22f, 1f)
+        );
+
+        var emission = particulasReciclaje.emission;
+        emission.rateOverTime = 26f;
+
+        var shape = particulasReciclaje.shape;
+        shape.shapeType = ParticleSystemShapeType.Cone;
+        shape.angle = 32f;
+        shape.radius = 0.45f;
+        shape.rotation = new Vector3(-90f, 0f, 0f);
+
+        var sizeOverLifetime = particulasReciclaje.sizeOverLifetime;
+        sizeOverLifetime.enabled = true;
+        AnimationCurve curve = new AnimationCurve(
+            new Keyframe(0f, 1f),
+            new Keyframe(1f, 0f)
+        );
+        sizeOverLifetime.size = new ParticleSystem.MinMaxCurve(1f, curve);
+
+        var rend = fxObj.GetComponent<ParticleSystemRenderer>();
+        if (rend != null)
+        {
+            Shader shader = Shader.Find("Universal Render Pipeline/Particles/Unlit")
+                ?? Shader.Find("Particles/Standard Unlit")
+                ?? Shader.Find("Sprites/Default");
+            if (shader != null)
+            {
+                matParticulasAuto = new Material(shader);
+                rend.sharedMaterial = matParticulasAuto;
+            }
+        }
+    }
+
+    private void ActualizarParticulasReciclaje()
+    {
+        if (particulasReciclaje == null) return;
+
+        if (hayAlguienReciclando)
+        {
+            if (!particulasReciclaje.isPlaying)
+            {
+                particulasReciclaje.Play();
+            }
+        }
+        else if (particulasReciclaje.isPlaying)
+        {
+            particulasReciclaje.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+        }
     }
 
     private void InicializarRodillos()

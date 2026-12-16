@@ -3,6 +3,7 @@ using UnityEngine;
 public static class GameSessionConfig
 {
     private const string PREF_NEED_TUTORIAL = "Setting_NeedTutorial";
+    private const string PREF_CHAOS_MODE = "Setting_ChaosMode";
 
     public static bool ConfiguradoDesdeLobby { get; set; } = false;
 
@@ -12,6 +13,16 @@ public static class GameSessionConfig
         set
         {
             PlayerPrefs.SetInt(PREF_NEED_TUTORIAL, value ? 1 : 0);
+            PlayerPrefs.Save();
+        }
+    }
+
+    public static bool ChaosMode
+    {
+        get => PlayerPrefs.GetInt(PREF_CHAOS_MODE, 0) == 1;
+        set
+        {
+            PlayerPrefs.SetInt(PREF_CHAOS_MODE, value ? 1 : 0);
             PlayerPrefs.Save();
         }
     }

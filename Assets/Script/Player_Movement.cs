@@ -31,13 +31,13 @@ public class Player_Movement : MonoBehaviour
     public bool showBaseCircle = true;
 
     [Tooltip("Diámetro del círculo bajo el robot")]
-    [SerializeField] private float baseCircleDiameter = 1.4f;
+    [SerializeField] private float baseCircleDiameter = 2.2f;
 
     [Tooltip("Color personalizado (si se deja transparente, usa el color oficial asignado a este PlayerID)")]
     public Color customCircleColor = Color.clear;
 
     [Header("Personalización por Jugador (P1 - P4)")]
-    [SerializeField] private bool personalizarAspectoPorJugador = true;
+    [SerializeField] private bool personalizarAspectoPorJugador = false;
     [SerializeField] private float intensidadTinteModelo = 0.38f;
 
     // Paleta oficial compartida para sincronía perfecta con el Radar y la guía
@@ -59,9 +59,14 @@ public class Player_Movement : MonoBehaviour
     [Tooltip("Fuerza de frenada/amortiguación al soltar los controles")]
     [SerializeField] private float deceleration = 25f;
 
+    private const float VelocidadBaseGlobal = 8.0f;
+    private const float PenalizacionVelocidadGlobal = 0.52f;
+    private const float ExponenteSlowGlobal = 1.25f;
+
     [Header("Dilema del Tamaño (Peso por Chatarra)")]
     [SerializeField] private float escalaMaximaPorCarga = 1.55f;
-    [SerializeField] private float penalizacionVelocidadMaxima = 0.40f;
+    [SerializeField] private float penalizacionVelocidadMaxima = 0.52f;
+    [SerializeField] private float exponenteSlowPorCarga = 1.25f;
     [SerializeField] private float velocidadEscaladoVisual = 6f;
 
     [Header("Modelo Visual (Opcional)")]
@@ -95,6 +100,7 @@ public class Player_Movement : MonoBehaviour
     public Vector3 MoveDirection => currentInputDirection;
     public Rigidbody RigidbodyComponent => rb;
     public bool EstaAturdido => stunTimeRemaining > 0f;
+    public float MultiplicadorVelocidadExterno { get; set; } = 1f;
 
     private void Awake()
     {
@@ -111,9 +117,10 @@ public class Player_Movement : MonoBehaviour
         initialRotation = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
         initialScale = transform.localScale;
 
-        if (personalizarAspectoPorJugador)
+        Transform accesorioPrevio = transform.Find("AccesorioJugador");
+        if (accesorioPrevio != null)
         {
-            AplicarIdentidadVisualJugador();
+            Destroy(accesorioPrevio.gameObject);
         }
 
         trashCollector = GetComponent<Player_TrashCollector>();
@@ -121,6 +128,10 @@ public class Player_Movement : MonoBehaviour
         if (playerCombat == null)
         {
             playerCombat = gameObject.AddComponent<Player_Combat>();
+        }
+        if (GetComponent<RobotProceduralAnimator>() == null)
+        {
+            gameObject.AddComponent<RobotProceduralAnimator>();
         }
 
         // Forzar al robot a levantarse erguido (0 grados en X y Z) si estaba inclinado en la escena
@@ -272,9 +283,9 @@ public class Player_Movement : MonoBehaviour
 
     private void Update()
     {
-        if (stunTimeRemaining > 0f)
+        if (stunTimeRemaining > 0f || GamepadMenuNavigator.HayMenuActivo)
         {
-            stunTimeRemaining -= Time.deltaTime;
+            if (stunTimeRemaining > 0f) stunTimeRemaining -= Time.deltaTime;
             currentInputDirection = Vector3.zero;
             isInputActive = false;
         }
@@ -410,7 +421,8 @@ public class Player_Movement : MonoBehaviour
         if (isInputActive)
         {
             float proporcion = trashCollector != null ? trashCollector.ProporcionCarga : 0f;
-            float velocidadEfectiva = speed * (1f - penalizacionVelocidadMaxima * proporcion);
+            float factorSlow = Mathf.Pow(Mathf.Clamp01(proporcion), ExponenteSlowGlobal);
+            float velocidadEfectiva = VelocidadBaseGlobal * (1f - PenalizacionVelocidadGlobal * factorSlow) * Mathf.Max(0.15f, MultiplicadorVelocidadExterno);
 
             // Conducción activa hacia la dirección deseada
             Vector3 targetVelocity = new Vector3(
@@ -456,7 +468,7 @@ public class Player_Movement : MonoBehaviour
             ringObj.transform.SetParent(transform, false);
         }
 
-        ringObj.transform.localPosition = new Vector3(0f, 0.02f, 0f); 
+        ringObj.transform.localPosition = new Vector3(0f, 0.05f, 0f); 
         ringObj.transform.localRotation = Quaternion.Euler(90f, 0f, 0f); 
         ringObj.transform.localScale = Vector3.one * baseCircleDiameter;
 
@@ -495,7 +507,7 @@ public class Player_Movement : MonoBehaviour
         Transform existingParry = transform.Find("ParryCooldownCircle");
         GameObject parryObj = existingParry != null ? existingParry.gameObject : new GameObject("ParryCooldownCircle");
         parryObj.transform.SetParent(transform, false);
-        parryObj.transform.localPosition = new Vector3(0f, 0.025f, 0f);
+        parryObj.transform.localPosition = new Vector3(0f, 0.055f, 0f);
         parryObj.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
         parryObj.transform.localScale = Vector3.one * baseCircleDiameter;
 

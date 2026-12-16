@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.InputSystem;
@@ -27,14 +28,50 @@ public class PauseMenu : MonoBehaviour
     [Tooltip("Nombre de la escena del Menú Principal")]
     [SerializeField] private string mainMenuSceneName = "MAIN_MENU";
 
+    [Header("Animación de Tarjeta (Abajo -> Arriba)")]
+    [SerializeField] private float duracionEntrada = 0.28f;
+    [SerializeField] private float duracionSalida = 0.20f;
+    [SerializeField] private float distanciaDeslizamiento = 650f;
+
     private bool isPaused = false;
+    private RectTransform pausePanelRt;
+    private CanvasGroup pausePanelCg;
+    private Vector2 pausePanelPosOriginal;
+    private bool panelInicializado = false;
+    private Coroutine rutinaAnimacion;
+
+    public bool IsOptionsOpen => optionsPanel != null && optionsPanel.activeSelf;
 
     public bool IsPaused => isPaused;
 
+    private void Awake()
+    {
+        InicializarAnimacionPanel();
+    }
+
     private void Start()
     {
+        InicializarAnimacionPanel();
         CloseAllPanels();
         Time.timeScale = 1f;
+    }
+
+    private void InicializarAnimacionPanel()
+    {
+        if (panelInicializado || pausePanel == null) return;
+        panelInicializado = true;
+
+        pausePanelRt = pausePanel.GetComponent<RectTransform>();
+        if (pausePanelRt != null)
+        {
+            pausePanelPosOriginal = pausePanelRt.anchoredPosition;
+        }
+
+        pausePanelCg = pausePanel.GetComponent<CanvasGroup>();
+        if (pausePanelCg == null)
+        {
+            pausePanelCg = pausePanel.AddComponent<CanvasGroup>();
+        }
     }
 
     private void Update()
@@ -82,30 +119,46 @@ public class PauseMenu : MonoBehaviour
 
     public void TogglePause()
     {
+        InicializarAnimacionPanel();
         isPaused = !isPaused;
         Time.timeScale = isPaused ? 0f : 1f;
 
-        if (pausePanel != null)
-        {
-            pausePanel.SetActive(isPaused);
-            if (isPaused) pausePanel.transform.SetAsLastSibling();
-        }
         if (optionsPanel != null) optionsPanel.SetActive(false);
 
         if (isPaused)
         {
+            if (pausePanel != null)
+            {
+                pausePanel.SetActive(true);
+                pausePanel.transform.SetAsLastSibling();
+                LanzarAnimacionTarjeta(abrir: true);
+            }
             SelectButton(firstPauseButton);
+        }
+        else
+        {
+            if (pausePanel != null && pausePanel.activeSelf)
+            {
+                LanzarAnimacionTarjeta(abrir: false);
+            }
         }
 
         NetworkServer.Instance?.BroadcastPaused(isPaused);
+        AudioManager.Instance?.SetPauseMusicMode(isPaused);
     }
 
     public void ResumeGame()
     {
+        InicializarAnimacionPanel();
         isPaused = false;
         Time.timeScale = 1f;
-        CloseAllPanels();
+        if (optionsPanel != null) optionsPanel.SetActive(false);
+        if (pausePanel != null && pausePanel.activeSelf)
+        {
+            LanzarAnimacionTarjeta(abrir: false);
+        }
         NetworkServer.Instance?.BroadcastPaused(false);
+        AudioManager.Instance?.SetPauseMusicMode(false);
     }
 
     public void RestartMatch()
@@ -148,8 +201,67 @@ public class PauseMenu : MonoBehaviour
         ScreenTransitionOverlay.CargarEscena(mainMenuSceneName, fallbackBuildIndex: 0);
     }
 
+    private void LanzarAnimacionTarjeta(bool abrir)
+    {
+        if (rutinaAnimacion != null)
+        {
+            StopCoroutine(rutinaAnimacion);
+        }
+        rutinaAnimacion = StartCoroutine(AnimarTarjeta(abrir));
+    }
+
+    private IEnumerator AnimarTarjeta(bool abrir)
+    {
+        if (pausePanelRt == null)
+        {
+            if (!abrir && pausePanel != null) pausePanel.SetActive(false);
+            yield break;
+        }
+
+        Vector2 posAbajo = pausePanelPosOriginal + Vector2.down * distanciaDeslizamiento;
+        Vector2 origen = abrir ? posAbajo : pausePanelRt.anchoredPosition;
+        Vector2 destino = abrir ? pausePanelPosOriginal : posAbajo;
+        float alphaOrigen = abrir ? 0f : (pausePanelCg != null ? pausePanelCg.alpha : 1f);
+        float alphaDestino = abrir ? 1f : 0f;
+        float duracion = Mathf.Max(0.05f, abrir ? duracionEntrada : duracionSalida);
+
+        float t = 0f;
+        while (t < duracion)
+        {
+            t += Time.unscaledDeltaTime;
+            float u = Mathf.Clamp01(t / duracion);
+            float ease = abrir
+                ? 1f - Mathf.Pow(1f - u, 3f) // EaseOutCubic suave hacia arriba
+                : u * u;                     // EaseInQuad al bajar
+
+            pausePanelRt.anchoredPosition = Vector2.LerpUnclamped(origen, destino, ease);
+            if (pausePanelCg != null)
+            {
+                pausePanelCg.alpha = Mathf.Lerp(alphaOrigen, alphaDestino, u);
+            }
+            yield return null;
+        }
+
+        pausePanelRt.anchoredPosition = abrir ? pausePanelPosOriginal : pausePanelPosOriginal;
+        if (pausePanelCg != null) pausePanelCg.alpha = 1f;
+
+        if (!abrir && pausePanel != null)
+        {
+            pausePanel.SetActive(false);
+        }
+
+        rutinaAnimacion = null;
+    }
+
     private void CloseAllPanels()
     {
+        if (rutinaAnimacion != null)
+        {
+            StopCoroutine(rutinaAnimacion);
+            rutinaAnimacion = null;
+        }
+        if (pausePanelRt != null) pausePanelRt.anchoredPosition = pausePanelPosOriginal;
+        if (pausePanelCg != null) pausePanelCg.alpha = 1f;
         if (pausePanel != null) pausePanel.SetActive(false);
         if (optionsPanel != null) optionsPanel.SetActive(false);
     }

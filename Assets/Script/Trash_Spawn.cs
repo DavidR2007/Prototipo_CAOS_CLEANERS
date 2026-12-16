@@ -36,6 +36,9 @@ public class Trash_Spawn : MonoBehaviour
     [Tooltip("Basura inicial generada al arrancar la partida")]
     public int cantidadInicial = 6;
 
+    [Tooltip("Distancia mínima respecto a cualquier jugador para evitar spawns injustos encima")]
+    public float distanciaMinimaJugador = 3.2f;
+
     private BoxCollider zona;
     private readonly List<GameObject> basuraActiva = new List<GameObject>();
     private Coroutine spawnCoroutine;
@@ -93,12 +96,11 @@ public class Trash_Spawn : MonoBehaviour
     {
         if (zona == null || prefabsBasura == null || prefabsBasura.Length == 0) return;
 
-        // Calcular punto aleatorio dentro del volumen del BoxCollider
-        Vector3 posicion = new Vector3(
-            Random.Range(zona.bounds.min.x, zona.bounds.max.x),
-            zona.bounds.center.y,
-            Random.Range(zona.bounds.min.z, zona.bounds.max.z)
-        );
+        // Buscar una posición aleatoria dentro del BoxCollider alejada de los jugadores
+        if (!IntentarObtenerPosicionSegura(out Vector3 posicion))
+        {
+            return;
+        }
 
         // Calcular probabilidad total ponderada
         int totalProbabilidad = 0;
@@ -130,5 +132,42 @@ public class Trash_Spawn : MonoBehaviour
                 break;
             }
         }
+    }
+
+    private bool IntentarObtenerPosicionSegura(out Vector3 posicion)
+    {
+        Player_Movement[] jugadores = FindObjectsByType<Player_Movement>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+        float distMinSq = distanciaMinimaJugador * distanciaMinimaJugador;
+
+        for (int intento = 0; intento < 12; intento++)
+        {
+            Vector3 candidata = new Vector3(
+                Random.Range(zona.bounds.min.x, zona.bounds.max.x),
+                zona.bounds.center.y,
+                Random.Range(zona.bounds.min.z, zona.bounds.max.z)
+            );
+
+            bool cercaDeJugador = false;
+            for (int j = 0; j < jugadores.Length; j++)
+            {
+                if (jugadores[j] == null) continue;
+                Vector3 diff = jugadores[j].transform.position - candidata;
+                diff.y = 0f;
+                if (diff.sqrMagnitude < distMinSq)
+                {
+                    cercaDeJugador = true;
+                    break;
+                }
+            }
+
+            if (!cercaDeJugador)
+            {
+                posicion = candidata;
+                return true;
+            }
+        }
+
+        posicion = Vector3.zero;
+        return false;
     }
 }

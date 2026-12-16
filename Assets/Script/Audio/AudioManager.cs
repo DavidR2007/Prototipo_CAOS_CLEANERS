@@ -13,6 +13,7 @@ using UnityEngine.SceneManagement;
 public class AudioManager : MonoBehaviour
 {
     public static AudioManager Instance { get; private set; }
+    public AudioMixer MainMixer => mainMixer;
 
     [Header("AudioMixer Principal")]
     [Tooltip("Arrastra aquí tu MAIN_MIXER")]
@@ -40,7 +41,7 @@ public class AudioManager : MonoBehaviour
     [Range(0f, 1f)] public float musicVolume = 0.5f;
 
     [Tooltip("Segundos de transición suave (Fade Out / Fade In) entre canciones")]
-    [SerializeField] private float crossfadeDuration = 1.2f;
+    [SerializeField] private float crossfadeDuration = 1.8f;
 
     [Header("Sonidos de UI por Defecto")]
     [Tooltip("Sonido al pasar el ratón o seleccionar un botón (Hover)")]
@@ -53,7 +54,8 @@ public class AudioManager : MonoBehaviour
 
     [Header("SFX de Gameplay")]
     public AudioClip sfxRecoger;
-    [Range(0f, 1f)] public float volRecoger = 0.75f;
+    [Range(0f, 1f)] public float volRecoger = 0.45f;
+    [SerializeField] private float cooldownSfxRecoger = 0.09f;
     public AudioClip sfxReciclar;
     [Range(0f, 1f)] public float volReciclar = 0.85f;
     public AudioClip sfxDash;
@@ -78,6 +80,7 @@ public class AudioManager : MonoBehaviour
 
     private int currentMenuTrackIndex = 0;
     private int lastInGameTrackIndex = -1;
+    private float ultimoSfxRecoger = -10f;
     private Coroutine currentMusicRoutine;
     private bool isInGameMode = false;
 
@@ -94,6 +97,22 @@ public class AudioManager : MonoBehaviour
 
         InitializeAudioSources();
         CargarSfxPorDefecto();
+        AplicarVolumenesGuardados();
+    }
+
+    private void AplicarVolumenesGuardados()
+    {
+        float master = PlayerPrefs.GetFloat("Setting_MasterVolume", 0.8f);
+        float music = PlayerPrefs.GetFloat("Setting_MusicVolume", 0.7f);
+        float sfx = PlayerPrefs.GetFloat("Setting_SfxVolume", 0.9f);
+
+        AudioListener.volume = master;
+        if (mainMixer != null)
+        {
+            mainMixer.SetFloat("MasterVolume", Mathf.Log10(Mathf.Max(0.0001f, master)) * 20f);
+            mainMixer.SetFloat("MusicVolume", Mathf.Log10(Mathf.Max(0.0001f, music)) * 20f);
+            mainMixer.SetFloat("SfxVolume", Mathf.Log10(Mathf.Max(0.0001f, sfx)) * 20f);
+        }
     }
 
     private void OnEnable()
@@ -143,7 +162,8 @@ public class AudioManager : MonoBehaviour
         if (!string.IsNullOrEmpty(menuSceneName) && sceneName.Equals(menuSceneName, System.StringComparison.OrdinalIgnoreCase))
             return true;
 
-        return sceneName.ToLower().Contains("menu");
+        string lower = sceneName.ToLowerInvariant();
+        return lower.Contains("menu") || lower.Contains("lobby") || lower.Contains("tutorial");
     }
 
     private void InitializeAudioSources()
@@ -199,6 +219,26 @@ public class AudioManager : MonoBehaviour
 
         StopCurrentMusicRoutine();
         currentMusicRoutine = StartCoroutine(InGamePlaylistRoutine());
+    }
+
+    public void SetPauseMusicMode(bool paused)
+    {
+        if (paused)
+        {
+            if (isInGameMode)
+            {
+                isInGameMode = false;
+                StartMenuPlaylist();
+            }
+        }
+        else
+        {
+            if (!isInGameMode)
+            {
+                isInGameMode = true;
+                StartInGamePlaylist();
+            }
+        }
     }
 
     private void StopCurrentMusicRoutine()
@@ -400,9 +440,11 @@ public class AudioManager : MonoBehaviour
         switch (tipo)
         {
             case TipoSFX.Recoger:
+                if (Time.unscaledTime - ultimoSfxRecoger < cooldownSfxRecoger) return;
+                ultimoSfxRecoger = Time.unscaledTime;
                 clip = sfxRecoger;
                 vol = volRecoger;
-                if (pitch <= 0f) pitchFinal = Random.Range(0.95f, 1.07f);
+                if (pitch <= 0f) pitchFinal = Random.Range(0.88f, 1.22f);
                 break;
             case TipoSFX.Reciclar:
                 clip = sfxReciclar;

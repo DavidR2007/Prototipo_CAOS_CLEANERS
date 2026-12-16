@@ -38,11 +38,18 @@ public class Trash : MonoBehaviour
         aviso.transform.position = posicion;
 
         TextMeshPro tmp = aviso.AddComponent<TextMeshPro>();
+        UIFontTheme.AplicarFuenteTexto(tmp);
+        if (tmp.font != null && tmp.font.material != null)
+        {
+            tmp.fontSharedMaterial = tmp.font.material;
+        }
         tmp.text = mensaje;
         tmp.fontSize = 5.5f;
         tmp.alignment = TextAlignmentOptions.Center;
         tmp.color = new Color(1f, 0.25f, 0.2f);
         tmp.fontStyle = FontStyles.Bold;
+        tmp.outlineWidth = 0.18f;
+        tmp.outlineColor = new Color32(15, 10, 12, 255);
 
         RectTransform rt = tmp.GetComponent<RectTransform>();
         rt.sizeDelta = new Vector2(8f, 2f);

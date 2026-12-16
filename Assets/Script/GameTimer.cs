@@ -39,8 +39,17 @@ public class GameTimer : MonoBehaviour
     public Button botonReiniciar;
     public Button botonMenuPrincipal;
 
+    [Header("Shake del Reloj (Poco Tiempo)")]
+    [SerializeField] private float tiempoAdvertenciaShake = 10f;
+    [SerializeField] private float intensidadShakePos = 3.5f;
+    [SerializeField] private float intensidadShakeRot = 2.5f;
+    [SerializeField] private float frecuenciaShake = 38f;
+
     private float tiempoRestante;
     private bool partidaTerminada = false;
+    private RectTransform relojShakeTarget;
+    private Vector2 timerPosOriginal;
+    private Quaternion timerRotOriginal;
 
     // Colores oficiales por jugador de Player_Movement
     private static readonly Color[] coloresJugador = new Color[]
@@ -92,6 +101,7 @@ public class GameTimer : MonoBehaviour
         }
 
         Time.timeScale = 1f;
+        ConfigurarShakeReloj();
         ActualizarTextoTimer();
     }
 
@@ -105,12 +115,66 @@ public class GameTimer : MonoBehaviour
         {
             tiempoRestante = 0f;
             ActualizarTextoTimer();
+            ResetearShakeReloj();
             FinalizarPartida();
         }
         else
         {
             ActualizarTextoTimer();
+            ActualizarShakeReloj();
         }
+    }
+
+    private void ConfigurarShakeReloj()
+    {
+        if (textoTimer == null) return;
+
+        Transform padre = textoTimer.transform.parent;
+        if (padre != null && padre.name.ToUpperInvariant().Contains("TIMER"))
+        {
+            relojShakeTarget = padre as RectTransform;
+        }
+        else
+        {
+            relojShakeTarget = textoTimer.rectTransform;
+        }
+
+        if (relojShakeTarget != null)
+        {
+            timerPosOriginal = relojShakeTarget.anchoredPosition;
+            timerRotOriginal = relojShakeTarget.localRotation;
+        }
+    }
+
+    private void ActualizarShakeReloj()
+    {
+        if (relojShakeTarget == null) return;
+
+        if (tiempoRestante <= tiempoAdvertenciaShake && tiempoRestante > 0f)
+        {
+            float urgencia = 1f - (tiempoRestante / Mathf.Max(0.01f, tiempoAdvertenciaShake));
+            float ampPos = intensidadShakePos * Mathf.Lerp(0.55f, 1.15f, urgencia);
+            float ampRot = intensidadShakeRot * Mathf.Lerp(0.55f, 1.15f, urgencia);
+
+            float t = Time.unscaledTime * frecuenciaShake;
+            float offsetX = Mathf.Sin(t * 1.13f) * ampPos;
+            float offsetY = Mathf.Cos(t * 1.47f) * (ampPos * 0.7f);
+            float anguloZ = Mathf.Sin(t * 0.91f) * ampRot;
+
+            relojShakeTarget.anchoredPosition = timerPosOriginal + new Vector2(offsetX, offsetY);
+            relojShakeTarget.localRotation = timerRotOriginal * Quaternion.Euler(0f, 0f, anguloZ);
+        }
+        else
+        {
+            ResetearShakeReloj();
+        }
+    }
+
+    private void ResetearShakeReloj()
+    {
+        if (relojShakeTarget == null) return;
+        relojShakeTarget.anchoredPosition = timerPosOriginal;
+        relojShakeTarget.localRotation = timerRotOriginal;
     }
 
     private void ActualizarTextoTimer()
@@ -177,50 +241,39 @@ public class GameTimer : MonoBehaviour
             }
         }
 
-        // 3. Formatear mensaje de victoria
-        if (textoGanador != null)
-        {
-            if (ganadores.Count == 1)
-            {
-                int pGanador = ganadores[0];
-                textoGanador.text = $"VICTORY!\n<size=80%>PLAYER {pGanador + 1} WINS!</size>\n<size=60%>{maxPuntos} PTS</size>";
-                textoGanador.color = coloresJugador[pGanador];
-            }
-            else
-            {
-                string nombresEmpate = "";
-                for (int i = 0; i < ganadores.Count; i++)
-                {
-                    nombresEmpate += $"PLAYER {ganadores[i] + 1}";
-                    if (i < ganadores.Count - 1) nombresEmpate += " & ";
-                }
-
-                textoGanador.text = $"TIE!\n<size=70%>{nombresEmpate}</size>\n<size=60%>{maxPuntos} PTS</size>";
-                textoGanador.color = Color.yellow;
-            }
-        }
-
-        // 4. Mostrar el panel de ganador siempre por encima de todo
+        // 3. Ocultar HUD/panel antiguo y mostrar Podio 3D con los robots reales
         if (panelGanador != null)
         {
-            panelGanador.SetActive(true);
-            panelGanador.transform.SetAsLastSibling();
+            panelGanador.SetActive(false);
+        }
+        if (textoTimer != null)
+        {
+            textoTimer.gameObject.SetActive(false);
         }
 
-        // 5. Seleccionar automáticamente el botón de reinicio para soporte con Mando
-        if (botonReiniciar != null && EventSystem.current != null)
-        {
-            EventSystem.current.SetSelectedGameObject(null);
-            EventSystem.current.SetSelectedGameObject(botonReiniciar.gameObject);
-        }
+        AudioManager.Instance?.SetPauseMusicMode(true);
+        VictoryPodiumManager.MostrarPodio(jugadoresActivos, JugarDeNuevoConRuleta, VolverAlMenu);
 
         Debug.Log($"[GameTimer] ¡Fin de partida! Ganador(es) con {maxPuntos} puntos.");
+    }
+
+    public void JugarDeNuevoConRuleta()
+    {
+        Time.timeScale = 1f;
+        MapRouletteOverlay.MostrarYSeleccionar("map_1", "map_2", "map_3");
     }
 
     public void ReiniciarPartida()
     {
         Time.timeScale = 1f;
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+    }
+
+    public void DebugAjustarTiempo(float nuevoTiempo)
+    {
+        if (partidaTerminada) return;
+        tiempoRestante = Mathf.Max(0f, nuevoTiempo);
+        ActualizarTextoTimer();
     }
 
     public void VolverAlMenu()
@@ -256,6 +309,7 @@ public class GameTimer : MonoBehaviour
                 rt.sizeDelta = new Vector2(200f, 50f);
 
                 textoTimer = objTimer.GetComponent<TextMeshProUGUI>();
+                UIFontTheme.AplicarFuenteTitulo(textoTimer);
                 textoTimer.fontSize = 38;
                 textoTimer.fontStyle = FontStyles.Bold;
                 textoTimer.alignment = TextAlignmentOptions.Center;
@@ -298,6 +352,7 @@ public class GameTimer : MonoBehaviour
                 rtt.offsetMax = Vector2.zero;
 
                 textoGanador = objTxt.GetComponent<TextMeshProUGUI>();
+                UIFontTheme.AplicarFuenteTitulo(textoGanador);
                 textoGanador.fontSize = 42;
                 textoGanador.fontStyle = FontStyles.Bold;
                 textoGanador.alignment = TextAlignmentOptions.Center;
@@ -344,6 +399,7 @@ public class GameTimer : MonoBehaviour
         rtt.offsetMax = Vector2.zero;
 
         TextMeshProUGUI tmp = txtObj.GetComponent<TextMeshProUGUI>();
+        UIFontTheme.AplicarFuenteTexto(tmp);
         tmp.text = texto;
         tmp.fontSize = 20;
         tmp.fontStyle = FontStyles.Bold;

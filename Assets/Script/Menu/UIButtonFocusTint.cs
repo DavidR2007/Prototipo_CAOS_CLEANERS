@@ -85,6 +85,16 @@ public class UIButtonFocusTint : MonoBehaviour, IPointerEnterHandler, IPointerEx
                 btn.gameObject.AddComponent<UIButtonFocusTint>();
             }
         }
+
+        Toggle[] toggles = FindObjectsByType<Toggle>(FindObjectsInactive.Include);
+        foreach (Toggle tgl in toggles)
+        {
+            if (tgl == null) continue;
+            if (tgl.GetComponent<UIButtonFocusTint>() == null)
+            {
+                tgl.gameObject.AddComponent<UIButtonFocusTint>();
+            }
+        }
     }
 
     private void Awake()
@@ -257,6 +267,10 @@ public class UIButtonFocusTint : MonoBehaviour, IPointerEnterHandler, IPointerEx
         {
             contexto += " " + iconoObjetivo.name.ToLowerInvariant();
         }
+
+        // No animar la barra de color ni el contenido de las tarjetas o toggles del Lobby
+        if (GetComponent<Toggle>() != null || contexto.Contains("tarjeta_") || contexto.Contains("barracolor") || contexto.Contains("switch_"))
+            return EfectoIcono.Ninguno;
 
         if (ContieneAlguno(contexto, "option", "opcion", "setting", "ajuste", "config", "gear", "rueda", "tuerca"))
             return EfectoIcono.RotarContinuo;

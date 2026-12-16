@@ -1,0 +1,367 @@
+; FBX 7.4.0 project file
+FBXHeaderExtension:  {
+	FBXHeaderVersion: 1003
+	FBXVersion: 7400
+	Creator: "ChaosCleaners Cartoon Trash"
+}
+GlobalSettings:  {
+	Version: 1000
+	Properties70:  {
+		P: "UpAxis", "int", "Integer", "",1
+		P: "UpAxisSign", "int", "Integer", "",1
+		P: "FrontAxis", "int", "Integer", "",2
+		P: "FrontAxisSign", "int", "Integer", "",1
+		P: "CoordAxis", "int", "Integer", "",0
+		P: "CoordAxisSign", "int", "Integer", "",1
+		P: "UnitScaleFactor", "double", "Number", "",1.0
+	}
+}
+Definitions:  {
+	Version: 100
+	Count: 16
+	ObjectType: "Model" {
+		Count: 7
+	}
+	ObjectType: "Geometry" {
+		Count: 6
+	}
+	ObjectType: "Material" {
+		Count: 3
+	}
+}
+Objects:  {
+	Model: 200001, "Model::CartoonTrash_Medium", "Null" {
+		Version: 232
+		Properties70:  {
+			P: "Lcl Translation", "Lcl Translation", "", "A",0,0,0
+		}
+	}
+	Material: 200002, "Material::Mat_Box_Cardboard", "" {
+		Version: 102
+		ShadingModel: "phong"
+		MultiLayer: 0
+		Properties70:  {
+			P: "DiffuseColor", "Color", "", "A",0.8600,0.6400,0.3600
+			P: "SpecularColor", "Color", "", "A",0.4,0.4,0.4
+			P: "ShininessExponent", "Number", "", "A",16.0
+		}
+	}
+	Material: 200003, "Material::Mat_Box_Tape", "" {
+		Version: 102
+		ShadingModel: "phong"
+		MultiLayer: 0
+		Properties70:  {
+			P: "DiffuseColor", "Color", "", "A",0.9800,0.8200,0.2200
+			P: "SpecularColor", "Color", "", "A",0.4,0.4,0.4
+			P: "ShininessExponent", "Number", "", "A",16.0
+		}
+	}
+	Material: 200004, "Material::Mat_Box_Metal", "" {
+		Version: 102
+		ShadingModel: "phong"
+		MultiLayer: 0
+		Properties70:  {
+			P: "DiffuseColor", "Color", "", "A",0.2800,0.3400,0.4200
+			P: "SpecularColor", "Color", "", "A",0.4,0.4,0.4
+			P: "ShininessExponent", "Number", "", "A",16.0
+		}
+	}
+	Model: 200005, "Model::Crate_Body", "Mesh" {
+		Version: 232
+		Properties70:  {
+			P: "Lcl Translation", "Lcl Translation", "", "A",0.00000,0.36000,0.00000
+			P: "Lcl Rotation", "Lcl Rotation", "", "A",0.00000,0.00000,0.00000
+			P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+		}
+	}
+	Geometry: 200006, "Geometry::Crate_Body_Geo", "Mesh" {
+		Vertices: *24 {
+			a: -0.47500,-0.36000,-0.47500,0.47500,-0.36000,-0.47500,0.47500,0.36000,-0.47500,-0.47500,0.36000,-0.47500,-0.47500,-0.36000,0.47500,0.47500,-0.36000,0.47500,0.47500,0.36000,0.47500,-0.47500,0.36000,0.47500
+		}
+		PolygonVertexIndex: *24 {
+			a: 0,3,2,-2,4,5,6,-8,0,1,5,-5,3,7,6,-3,0,4,7,-4,1,2,6,-6
+		}
+		GeometryVersion: 124
+		LayerElementNormal: 0 {
+			Version: 101
+			Name: ""
+			MappingInformationType: "ByPolygonVertex"
+			ReferenceInformationType: "Direct"
+			Normals: *72 {
+				a: 0.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,0.00000
+			}
+		}
+		LayerElementMaterial: 0 {
+			Version: 101
+			Name: ""
+			MappingInformationType: "AllSame"
+			ReferenceInformationType: "IndexToDirect"
+			Materials: *1 {
+				a: 0
+			}
+		}
+		Layer: 0 {
+			Version: 100
+			LayerElement:  {
+				Type: "LayerElementNormal"
+				TypedIndex: 0
+			}
+			LayerElement:  {
+				Type: "LayerElementMaterial"
+				TypedIndex: 0
+			}
+		}
+	}
+	Model: 200007, "Model::Crate_TopRim", "Mesh" {
+		Version: 232
+		Properties70:  {
+			P: "Lcl Translation", "Lcl Translation", "", "A",0.00000,0.68000,0.00000
+			P: "Lcl Rotation", "Lcl Rotation", "", "A",0.00000,0.00000,0.00000
+			P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+		}
+	}
+	Geometry: 200008, "Geometry::Crate_TopRim_Geo", "Mesh" {
+		Vertices: *24 {
+			a: -0.49000,-0.06000,-0.49000,0.49000,-0.06000,-0.49000,0.49000,0.06000,-0.49000,-0.49000,0.06000,-0.49000,-0.49000,-0.06000,0.49000,0.49000,-0.06000,0.49000,0.49000,0.06000,0.49000,-0.49000,0.06000,0.49000
+		}
+		PolygonVertexIndex: *24 {
+			a: 0,3,2,-2,4,5,6,-8,0,1,5,-5,3,7,6,-3,0,4,7,-4,1,2,6,-6
+		}
+		GeometryVersion: 124
+		LayerElementNormal: 0 {
+			Version: 101
+			Name: ""
+			MappingInformationType: "ByPolygonVertex"
+			ReferenceInformationType: "Direct"
+			Normals: *72 {
+				a: 0.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,0.00000
+			}
+		}
+		LayerElementMaterial: 0 {
+			Version: 101
+			Name: ""
+			MappingInformationType: "AllSame"
+			ReferenceInformationType: "IndexToDirect"
+			Materials: *1 {
+				a: 0
+			}
+		}
+		Layer: 0 {
+			Version: 100
+			LayerElement:  {
+				Type: "LayerElementNormal"
+				TypedIndex: 0
+			}
+			LayerElement:  {
+				Type: "LayerElementMaterial"
+				TypedIndex: 0
+			}
+		}
+	}
+	Model: 200009, "Model::Crate_BotRim", "Mesh" {
+		Version: 232
+		Properties70:  {
+			P: "Lcl Translation", "Lcl Translation", "", "A",0.00000,0.06000,0.00000
+			P: "Lcl Rotation", "Lcl Rotation", "", "A",0.00000,0.00000,0.00000
+			P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+		}
+	}
+	Geometry: 200010, "Geometry::Crate_BotRim_Geo", "Mesh" {
+		Vertices: *24 {
+			a: -0.49000,-0.06000,-0.49000,0.49000,-0.06000,-0.49000,0.49000,0.06000,-0.49000,-0.49000,0.06000,-0.49000,-0.49000,-0.06000,0.49000,0.49000,-0.06000,0.49000,0.49000,0.06000,0.49000,-0.49000,0.06000,0.49000
+		}
+		PolygonVertexIndex: *24 {
+			a: 0,3,2,-2,4,5,6,-8,0,1,5,-5,3,7,6,-3,0,4,7,-4,1,2,6,-6
+		}
+		GeometryVersion: 124
+		LayerElementNormal: 0 {
+			Version: 101
+			Name: ""
+			MappingInformationType: "ByPolygonVertex"
+			ReferenceInformationType: "Direct"
+			Normals: *72 {
+				a: 0.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,0.00000
+			}
+		}
+		LayerElementMaterial: 0 {
+			Version: 101
+			Name: ""
+			MappingInformationType: "AllSame"
+			ReferenceInformationType: "IndexToDirect"
+			Materials: *1 {
+				a: 0
+			}
+		}
+		Layer: 0 {
+			Version: 100
+			LayerElement:  {
+				Type: "LayerElementNormal"
+				TypedIndex: 0
+			}
+			LayerElement:  {
+				Type: "LayerElementMaterial"
+				TypedIndex: 0
+			}
+		}
+	}
+	Model: 200011, "Model::Crate_HazardTape", "Mesh" {
+		Version: 232
+		Properties70:  {
+			P: "Lcl Translation", "Lcl Translation", "", "A",0.00000,0.38000,0.00000
+			P: "Lcl Rotation", "Lcl Rotation", "", "A",0.00000,0.00000,0.00000
+			P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+		}
+	}
+	Geometry: 200012, "Geometry::Crate_HazardTape_Geo", "Mesh" {
+		Vertices: *24 {
+			a: -0.11000,-0.38000,-0.50000,0.11000,-0.38000,-0.50000,0.11000,0.38000,-0.50000,-0.11000,0.38000,-0.50000,-0.11000,-0.38000,0.50000,0.11000,-0.38000,0.50000,0.11000,0.38000,0.50000,-0.11000,0.38000,0.50000
+		}
+		PolygonVertexIndex: *24 {
+			a: 0,3,2,-2,4,5,6,-8,0,1,5,-5,3,7,6,-3,0,4,7,-4,1,2,6,-6
+		}
+		GeometryVersion: 124
+		LayerElementNormal: 0 {
+			Version: 101
+			Name: ""
+			MappingInformationType: "ByPolygonVertex"
+			ReferenceInformationType: "Direct"
+			Normals: *72 {
+				a: 0.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,0.00000
+			}
+		}
+		LayerElementMaterial: 0 {
+			Version: 101
+			Name: ""
+			MappingInformationType: "AllSame"
+			ReferenceInformationType: "IndexToDirect"
+			Materials: *1 {
+				a: 0
+			}
+		}
+		Layer: 0 {
+			Version: 100
+			LayerElement:  {
+				Type: "LayerElementNormal"
+				TypedIndex: 0
+			}
+			LayerElement:  {
+				Type: "LayerElementMaterial"
+				TypedIndex: 0
+			}
+		}
+	}
+	Model: 200013, "Model::Crate_FlapL", "Mesh" {
+		Version: 232
+		Properties70:  {
+			P: "Lcl Translation", "Lcl Translation", "", "A",-0.28000,0.76000,0.00000
+			P: "Lcl Rotation", "Lcl Rotation", "", "A",0.00000,0.00000,18.00000
+			P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+		}
+	}
+	Geometry: 200014, "Geometry::Crate_FlapL_Geo", "Mesh" {
+		Vertices: *24 {
+			a: -0.22500,-0.04000,-0.19000,0.22500,-0.04000,-0.19000,0.22500,0.04000,-0.19000,-0.22500,0.04000,-0.19000,-0.22500,-0.04000,0.19000,0.22500,-0.04000,0.19000,0.22500,0.04000,0.19000,-0.22500,0.04000,0.19000
+		}
+		PolygonVertexIndex: *24 {
+			a: 0,3,2,-2,4,5,6,-8,0,1,5,-5,3,7,6,-3,0,4,7,-4,1,2,6,-6
+		}
+		GeometryVersion: 124
+		LayerElementNormal: 0 {
+			Version: 101
+			Name: ""
+			MappingInformationType: "ByPolygonVertex"
+			ReferenceInformationType: "Direct"
+			Normals: *72 {
+				a: 0.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,0.00000
+			}
+		}
+		LayerElementMaterial: 0 {
+			Version: 101
+			Name: ""
+			MappingInformationType: "AllSame"
+			ReferenceInformationType: "IndexToDirect"
+			Materials: *1 {
+				a: 0
+			}
+		}
+		Layer: 0 {
+			Version: 100
+			LayerElement:  {
+				Type: "LayerElementNormal"
+				TypedIndex: 0
+			}
+			LayerElement:  {
+				Type: "LayerElementMaterial"
+				TypedIndex: 0
+			}
+		}
+	}
+	Model: 200015, "Model::Crate_FlapR", "Mesh" {
+		Version: 232
+		Properties70:  {
+			P: "Lcl Translation", "Lcl Translation", "", "A",0.28000,0.76000,0.00000
+			P: "Lcl Rotation", "Lcl Rotation", "", "A",0.00000,0.00000,-18.00000
+			P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+		}
+	}
+	Geometry: 200016, "Geometry::Crate_FlapR_Geo", "Mesh" {
+		Vertices: *24 {
+			a: -0.22500,-0.04000,-0.19000,0.22500,-0.04000,-0.19000,0.22500,0.04000,-0.19000,-0.22500,0.04000,-0.19000,-0.22500,-0.04000,0.19000,0.22500,-0.04000,0.19000,0.22500,0.04000,0.19000,-0.22500,0.04000,0.19000
+		}
+		PolygonVertexIndex: *24 {
+			a: 0,3,2,-2,4,5,6,-8,0,1,5,-5,3,7,6,-3,0,4,7,-4,1,2,6,-6
+		}
+		GeometryVersion: 124
+		LayerElementNormal: 0 {
+			Version: 101
+			Name: ""
+			MappingInformationType: "ByPolygonVertex"
+			ReferenceInformationType: "Direct"
+			Normals: *72 {
+				a: 0.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,-1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,0.00000,1.00000,0.00000,0.00000
+			}
+		}
+		LayerElementMaterial: 0 {
+			Version: 101
+			Name: ""
+			MappingInformationType: "AllSame"
+			ReferenceInformationType: "IndexToDirect"
+			Materials: *1 {
+				a: 0
+			}
+		}
+		Layer: 0 {
+			Version: 100
+			LayerElement:  {
+				Type: "LayerElementNormal"
+				TypedIndex: 0
+			}
+			LayerElement:  {
+				Type: "LayerElementMaterial"
+				TypedIndex: 0
+			}
+		}
+	}
+}
+
+Connections:  {
+	C: "OO",200001,0
+	C: "OO",200005,200001
+	C: "OO",200006,200005
+	C: "OO",200002,200005
+	C: "OO",200007,200001
+	C: "OO",200008,200007
+	C: "OO",200004,200007
+	C: "OO",200009,200001
+	C: "OO",200010,200009
+	C: "OO",200004,200009
+	C: "OO",200011,200001
+	C: "OO",200012,200011
+	C: "OO",200003,200011
+	C: "OO",200013,200001
+	C: "OO",200014,200013
+	C: "OO",200002,200013
+	C: "OO",200015,200001
+	C: "OO",200016,200015
+	C: "OO",200002,200015
+}

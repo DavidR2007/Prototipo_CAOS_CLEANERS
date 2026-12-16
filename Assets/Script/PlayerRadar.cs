@@ -52,21 +52,30 @@ public class PlayerRadar : MonoBehaviour
     private void Awake()
     {
         EnsureCanvasAndSprite();
+    }
+
+    private void Start()
+    {
         RegisterPlayersAndCameras();
     }
 
     /// <summary>
-    /// Crea el Canvas en modo Overlay si no existe y genera un sprite nítido de flecha por código.
+    /// Crea un Canvas dedicado en modo Overlay para el radar (siempre debajo de Countdown/Menús).
     /// </summary>
     private void EnsureCanvasAndSprite()
     {
-        radarCanvas = FindAnyObjectByType<Canvas>();
+        if (radarCanvas == null)
+        {
+            GameObject existing = GameObject.Find("Radar_Canvas");
+            if (existing != null) radarCanvas = existing.GetComponent<Canvas>();
+        }
+
         if (radarCanvas == null)
         {
             GameObject canvasObj = new GameObject("Radar_Canvas");
             radarCanvas = canvasObj.AddComponent<Canvas>();
             radarCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            radarCanvas.sortingOrder = 100; // Siempre visible sobre el juego
+            radarCanvas.sortingOrder = 40;
 
             var scaler = canvasObj.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
@@ -87,24 +96,33 @@ public class PlayerRadar : MonoBehaviour
     /// </summary>
     private void RegisterPlayersAndCameras()
     {
+        // Limpiar flechas previas si se reconstruye dinámicamente al aparecer P3/P4 o sus cámaras
+        for (int i = 0; i < playerEntries.Count; i++)
+        {
+            foreach (var kvp in playerEntries[i].rivalArrows)
+            {
+                if (kvp.Value != null) Destroy(kvp.Value.gameObject);
+            }
+            if (playerEntries[i].recyclerArrow != null)
+            {
+                Destroy(playerEntries[i].recyclerArrow.gameObject);
+            }
+        }
         playerEntries.Clear();
 
         var allMovements = FindObjectsByType<Player_Movement>(FindObjectsInactive.Exclude);
         System.Array.Sort(allMovements, (a, b) => a.PlayerIndex.CompareTo(b.PlayerIndex));
 
-        // Registrar cada jugador
+        // Registrar cada jugador aunque su cámara tarde un frame en clonarse (DynamicSplitScreen)
         foreach (var mov in allMovements)
         {
             Camera cam = FindCameraForPlayer(mov.PlayerIndex);
-            if (cam != null)
+            playerEntries.Add(new PlayerIndicatorData
             {
-                playerEntries.Add(new PlayerIndicatorData
-                {
-                    playerMovement = mov,
-                    playerCamera = cam,
-                    rivalArrows = new Dictionary<int, RectTransform>()
-                });
-            }
+                playerMovement = mov,
+                playerCamera = cam,
+                rivalArrows = new Dictionary<int, RectTransform>()
+            });
         }
 
         // Crear una flecha por cada rival para cada jugador
@@ -123,6 +141,44 @@ public class PlayerRadar : MonoBehaviour
                 RectTransform arrow = CreateArrowUIElement(arrowName, rivalColor);
                 entry.rivalArrows[rivalIndex] = arrow;
             }
+
+            if (recyclerTarget != null)
+            {
+                string recName = $"Arrow_P{myIndex + 1}_Recycler";
+                entry.recyclerArrow = CreateArrowUIElement(recName, RecyclerColor);
+            }
+        }
+    }
+
+    private void SyncMissingPlayersAndCameras()
+    {
+        bool necesitaReconstruir = false;
+        for (int i = 0; i < playerEntries.Count; i++)
+        {
+            var e = playerEntries[i];
+            if (e.playerMovement == null || !e.playerMovement.gameObject.activeInHierarchy)
+            {
+                necesitaReconstruir = true;
+                break;
+            }
+            if (e.playerCamera == null)
+            {
+                e.playerCamera = FindCameraForPlayer(e.playerMovement.PlayerIndex);
+            }
+        }
+
+        if (!necesitaReconstruir && (playerEntries.Count < 4 && Time.frameCount % 30 == 0))
+        {
+            var activos = FindObjectsByType<Player_Movement>(FindObjectsInactive.Exclude);
+            if (activos.Length != playerEntries.Count)
+            {
+                necesitaReconstruir = true;
+            }
+        }
+
+        if (necesitaReconstruir)
+        {
+            RegisterPlayersAndCameras();
         }
     }
 
@@ -171,6 +227,8 @@ public class PlayerRadar : MonoBehaviour
 
     private void LateUpdate()
     {
+        SyncMissingPlayersAndCameras();
+
         if (playerEntries.Count == 0) return;
         if (playerEntries.Count < 2 && recyclerTarget == null) return;
 

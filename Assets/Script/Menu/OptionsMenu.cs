@@ -35,10 +35,26 @@ public class OptionsMenu : MonoBehaviour
     private const string PREF_FULLSCREEN  = "Setting_Fullscreen";
     private const string PREF_QUALITY     = "Setting_Quality";
 
-    private void Start()
+    private void OnEnable()
     {
+        ResolverAudioMixer();
         InitializeAudioSliders();
         InitializeGraphicsSettings();
+    }
+
+    private void Start()
+    {
+        ResolverAudioMixer();
+        InitializeAudioSliders();
+        InitializeGraphicsSettings();
+    }
+
+    private void ResolverAudioMixer()
+    {
+        if (mainAudioMixer == null && AudioManager.Instance != null)
+        {
+            mainAudioMixer = AudioManager.Instance.MainMixer;
+        }
     }
 
     // ─── Audio ───────────────────────────────────────────────────────────────
@@ -86,7 +102,14 @@ public class OptionsMenu : MonoBehaviour
             fullscreenToggle.onValueChanged.RemoveAllListeners();
             fullscreenToggle.SetIsOnWithoutNotify(isFullscreen);
             fullscreenToggle.onValueChanged.AddListener(SetFullscreen);
+            fullscreenToggle.interactable = true;
+            if (fullscreenToggle.navigation.mode == Navigation.Mode.None)
+            {
+                fullscreenToggle.navigation = new Navigation { mode = Navigation.Mode.Automatic };
+            }
         }
+
+        ConfigurarNavegacionOpciones();
 
         if (qualityDropdown != null)
         {
@@ -146,8 +169,33 @@ public class OptionsMenu : MonoBehaviour
 
     // ─── Helpers ─────────────────────────────────────────────────────────────
 
+    private void ConfigurarNavegacionOpciones()
+    {
+        List<Selectable> orden = new List<Selectable>();
+        if (masterVolumeSlider != null) orden.Add(masterVolumeSlider);
+        if (musicVolumeSlider != null) orden.Add(musicVolumeSlider);
+        if (sfxVolumeSlider != null) orden.Add(sfxVolumeSlider);
+        if (fullscreenToggle != null) orden.Add(fullscreenToggle);
+        if (qualityDropdown != null) orden.Add(qualityDropdown);
+
+        for (int i = 0; i < orden.Count; i++)
+        {
+            Selectable s = orden[i];
+            if (s == null) continue;
+            Navigation nav = s.navigation;
+            if (nav.mode == Navigation.Mode.None) nav.mode = Navigation.Mode.Explicit;
+            if (nav.mode == Navigation.Mode.Explicit)
+            {
+                if (i > 0) nav.selectOnUp = orden[i - 1];
+                if (i < orden.Count - 1) nav.selectOnDown = orden[i + 1];
+                s.navigation = nav;
+            }
+        }
+    }
+
     private void ApplyMixerVolume(string paramName, float linearVolume)
     {
+        ResolverAudioMixer();
         if (mainAudioMixer == null) return;
         float dB = Mathf.Log10(Mathf.Max(0.0001f, linearVolume)) * 20f;
         mainAudioMixer.SetFloat(paramName, dB);
