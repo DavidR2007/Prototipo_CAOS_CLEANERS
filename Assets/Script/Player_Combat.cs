@@ -37,6 +37,7 @@ public class Player_Combat : MonoBehaviour
 
     public bool EstaEnDash => tiempoDashRestante > 0f;
     public bool EstaEnParry => tiempoParryRestante > 0f;
+    public event System.Action OnGolpeRecibido;
     public float DashProgresoListo => cooldownDash > 0f ? 1f - Mathf.Clamp01(tiempoCooldownDash / cooldownDash) : 1f;
     public float ParryProgresoListo => cooldownParry > 0f ? 1f - Mathf.Clamp01(tiempoCooldownParry / cooldownParry) : 1f;
 
@@ -126,6 +127,7 @@ public class Player_Combat : MonoBehaviour
             movimiento.AplicarImpulso(-dirImpacto * fuerzaEmpuje * 1.5f);
             recolector.SoltarChatarraPorRobo(porcentajeRoboParry, -dirImpacto);
             rival.CancelarCooldownParry();
+            NotificarGolpeRecibido();
             AudioManager.ReproducirSFX(AudioManager.TipoSFX.Parry, 1.15f);
             Debug.Log($"[Combate] Jugador {rival.movimiento.PlayerIndex + 1} hizo PARRY a Jugador {movimiento.PlayerIndex + 1}");
         }
@@ -135,9 +137,15 @@ public class Player_Combat : MonoBehaviour
             rival.movimiento.AplicarAturdimiento(duracionStunRobo);
             rival.movimiento.AplicarImpulso(dirImpacto * fuerzaEmpuje);
             rival.recolector.SoltarChatarraPorRobo(porcentajeRoboDash, dirImpacto);
+            rival.NotificarGolpeRecibido();
             AudioManager.ReproducirSFX(AudioManager.TipoSFX.Robo);
             Debug.Log($"[Combate] Jugador {movimiento.PlayerIndex + 1} embistió a Jugador {rival.movimiento.PlayerIndex + 1}");
         }
+    }
+
+    public void NotificarGolpeRecibido()
+    {
+        OnGolpeRecibido?.Invoke();
     }
 
     public void CancelarCooldownParry()

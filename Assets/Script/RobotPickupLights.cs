@@ -11,13 +11,15 @@ public class RobotPickupLights : MonoBehaviour
     [Header("Colores y Brillo")]
     [SerializeField] private Color colorApagado = new Color(0.10f, 0.18f, 0.14f);
     [SerializeField] private Color colorEncendido = new Color(0.25f, 1.00f, 0.45f);
+    [SerializeField] private Color colorGolpe = new Color(1.00f, 0.16f, 0.14f);
     [SerializeField] private float intensidadEmision = 3.2f;
     [SerializeField] private float duracionDestello = 0.85f;
 
     [Header("Luz Puntual Opcional")]
     [SerializeField] private bool usarPointLight = true;
-    [SerializeField] private float intensidadLuz = 2.4f;
-    [SerializeField] private float rangoLuz = 2.8f;
+    [SerializeField] private float intensidadLuz = 3.5f;
+    [SerializeField] private float intensidadLuzGolpe = 9.0f;
+    [SerializeField] private float rangoLuz = 4.2f;
 
     [Header("Partículas Leves al Recoger")]
     [SerializeField] private int particulasPorRecogida = 5;
@@ -30,31 +32,56 @@ public class RobotPickupLights : MonoBehaviour
     private Light luzPuntual;
     private ParticleSystem sistemaParticulas;
     private Player_TrashCollector collector;
+    private Player_Combat combat;
     private Coroutine rutinaDestello;
     private float ultimoBurstParticulas = -10f;
+    private bool suscritoEventos;
 
     private void Awake()
     {
-        collector = GetComponent<Player_TrashCollector>() ?? GetComponentInParent<Player_TrashCollector>();
+        ResolverReferencias();
         BuscarLucesLED();
         CrearMaterialYPointLight();
-        AplicarIntensidad(0f);
+        AplicarIntensidad(0f, colorEncendido, intensidadLuz);
+    }
+
+    private void Start()
+    {
+        ResolverReferencias();
+        SuscribirEventos();
     }
 
     private void OnEnable()
     {
-        if (collector != null)
-        {
-            collector.OnBasuraRecogida += AlRecogerBasura;
-        }
+        ResolverReferencias();
+        SuscribirEventos();
     }
 
     private void OnDisable()
     {
-        if (collector != null)
-        {
-            collector.OnBasuraRecogida -= AlRecogerBasura;
-        }
+        DesuscribirEventos();
+    }
+
+    private void ResolverReferencias()
+    {
+        if (collector == null) collector = GetComponent<Player_TrashCollector>() ?? GetComponentInParent<Player_TrashCollector>();
+        if (combat == null) combat = GetComponent<Player_Combat>() ?? GetComponentInParent<Player_Combat>();
+    }
+
+    private void SuscribirEventos()
+    {
+        if (suscritoEventos) return;
+        if (collector != null) collector.OnBasuraRecogida += AlRecogerBasura;
+        if (combat != null) combat.OnGolpeRecibido += AlRecibirGolpe;
+        if (collector != null || combat != null) suscritoEventos = true;
+    }
+
+    private void DesuscribirEventos()
+    {
+        if (!suscritoEventos) return;
+        if (collector != null) collector.OnBasuraRecogida -= AlRecogerBasura;
+        if (combat != null) combat.OnGolpeRecibido -= AlRecibirGolpe;
+        suscritoEventos = false;
     }
 
     private void OnDestroy()
@@ -152,48 +179,69 @@ public class RobotPickupLights : MonoBehaviour
     private void AlRecogerBasura()
     {
         if (rutinaDestello != null) StopCoroutine(rutinaDestello);
-        rutinaDestello = StartCoroutine(RutinaDestello());
+        rutinaDestello = StartCoroutine(RutinaDestello(colorEncendido, duracionDestello, intensidadLuz));
 
-        if (sistemaParticulas != null && Time.time - ultimoBurstParticulas >= cooldownParticulas)
-        {
-            ultimoBurstParticulas = Time.time;
-            sistemaParticulas.Emit(particulasPorRecogida);
-        }
+        EmitirParticulas(colorEncendido, particulasPorRecogida, respetarCooldown: true);
     }
 
-    private IEnumerator RutinaDestello()
+    private void AlRecibirGolpe()
+    {
+        if (rutinaDestello != null) StopCoroutine(rutinaDestello);
+        rutinaDestello = StartCoroutine(RutinaDestello(colorGolpe, 0.75f, intensidadLuzGolpe));
+
+        EmitirParticulas(colorGolpe, 7, respetarCooldown: false);
+    }
+
+    private void EmitirParticulas(Color color, int cantidad, bool respetarCooldown)
+    {
+        if (sistemaParticulas == null) return;
+        if (respetarCooldown && Time.time - ultimoBurstParticulas < cooldownParticulas) return;
+        if (respetarCooldown) ultimoBurstParticulas = Time.time;
+
+        var main = sistemaParticulas.main;
+        main.startColor = new ParticleSystem.MinMaxGradient(color, Color.Lerp(color, Color.white, 0.35f));
+        if (matParticulas != null)
+        {
+            matParticulas.SetColor("_BaseColor", color);
+            matParticulas.SetColor("_Color", color);
+        }
+        sistemaParticulas.Emit(cantidad);
+    }
+
+    private IEnumerator RutinaDestello(Color colorObjetivo, float duracion, float maxLuz)
     {
         float t = 0f;
-        while (t < duracionDestello)
+        while (t < duracion)
         {
             t += Time.deltaTime;
-            float u = Mathf.Clamp01(t / duracionDestello);
+            float u = Mathf.Clamp01(t / duracion);
             // Dos pulsos rápidos al inicio y luego desvanecimiento suave
             float pulso = u < 0.35f
                 ? 0.55f + 0.45f * Mathf.Abs(Mathf.Sin(u * Mathf.PI * 6f))
                 : 1f - ((u - 0.35f) / 0.65f);
 
-            AplicarIntensidad(Mathf.Clamp01(pulso));
+            AplicarIntensidad(Mathf.Clamp01(pulso), colorObjetivo, maxLuz);
             yield return null;
         }
 
-        AplicarIntensidad(0f);
+        AplicarIntensidad(0f, colorObjetivo, maxLuz);
         rutinaDestello = null;
     }
 
-    private void AplicarIntensidad(float factor)
+    private void AplicarIntensidad(float factor, Color colorObjetivo, float maxLuz)
     {
         if (matLedInstancia != null)
         {
-            Color baseCol = Color.Lerp(colorApagado, colorEncendido, factor);
+            Color baseCol = Color.Lerp(colorApagado, colorObjetivo, factor);
             matLedInstancia.SetColor("_BaseColor", baseCol);
             matLedInstancia.SetColor("_Color", baseCol);
-            matLedInstancia.SetColor("_EmissionColor", colorEncendido * (intensidadEmision * factor));
+            matLedInstancia.SetColor("_EmissionColor", colorObjetivo * (intensidadEmision * factor));
         }
 
         if (luzPuntual != null)
         {
-            luzPuntual.intensity = intensidadLuz * factor;
+            luzPuntual.color = colorObjetivo;
+            luzPuntual.intensity = maxLuz * factor;
         }
     }
 }

@@ -238,13 +238,14 @@ public class ChaosModeManager : MonoBehaviour
         if (player == null) yield break;
         Player_TrashCollector collector = player.GetComponent<Player_TrashCollector>();
         float t = 0f;
-        const float radioIman = 12.5f;
-        const float velocidadIman = 14.5f;
+        const float radioIman = 13.0f;
+        const float velocidadIman = 17.5f;
 
         while (t < duracion && player != null)
         {
-            t += Time.deltaTime;
-            Vector3 destino = player.transform.position + Vector3.up * 0.65f;
+            float dt = Time.deltaTime;
+            t += dt;
+            Vector3 destino = player.transform.position + Vector3.up * 0.45f;
             Trash[] basuras = FindObjectsByType<Trash>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
 
             foreach (Trash b in basuras)
@@ -255,20 +256,29 @@ public class ChaosModeManager : MonoBehaviour
                     continue;
                 }
 
-                Vector3 dir = destino - b.transform.position;
+                Renderer rend = b.GetComponentInChildren<Renderer>();
+                Vector3 posBasura = rend != null ? rend.bounds.center : b.transform.position;
+                Vector3 dir = destino - posBasura;
                 float dist = dir.magnitude;
-                if (dist > 0.35f && dist < radioIman)
+
+                if (dist < radioIman)
                 {
-                    Vector3 vel = dir.normalized * velocidadIman;
                     Rigidbody rbTrash = b.GetComponent<Rigidbody>() ?? b.GetComponentInParent<Rigidbody>();
-                    if (rbTrash != null && !rbTrash.isKinematic)
+                    if (rbTrash != null)
                     {
-                        rbTrash.linearVelocity = vel;
+                        rbTrash.useGravity = false;
+                        rbTrash.linearVelocity = Vector3.zero;
+                        rbTrash.angularVelocity = Vector3.zero;
                     }
-                    else
+
+                    // Desactivar colliders sólidos temporalmente para que no rebote contra el robot ni el suelo
+                    foreach (Collider col in b.GetComponentsInChildren<Collider>())
                     {
-                        b.transform.position += vel * Time.deltaTime;
+                        if (!col.isTrigger) col.enabled = false;
                     }
+
+                    float paso = velocidadIman * dt;
+                    b.transform.position += dir.normalized * Mathf.Min(paso, dist);
                 }
             }
             yield return null;
